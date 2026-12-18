@@ -178,3 +178,13 @@
 - 차단 해제 후 1:1 방(Q-06): 막혔던 방에서 바로 다시 대화 가능
 - 활동 지역 공개 처음 값(Q-07): 공개
 - 메시지 요청 서버: Nest가 맡음. 차단 확인·알림 만들기는 Spring 내부 API, 차단·해제는 Redis 이벤트(user.blocked, user.unblocked)
+
+## 14. JWT 설정 (2026-12-18) → contracts/jwt.md, PRD 13장, api/01-auth.md에 반영
+- 서명: RS256. Spring만 개인 키로 만들고, Nest는 공개 키로 검증만 함
+- 키: 환경 변수 JWT_PRIVATE_KEY(Spring만), JWT_PUBLIC_KEY·JWT_KEY_ID(Spring, Nest). MVP는 키 하나
+- Access 토큰 클레임: iss, aud, sub(userId), token_use, jti, iat, exp만. 개인정보·역할은 넣지 않음
+- 만료 검증은 시간 허용 오차 0, 서명이 맞는 토큰에만 TOKEN_EXPIRED
+- Refresh 토큰: JWT + 묶음 ID(fam), Spring이 Redis에 기록. Nest는 받지 않음
+- 재사용 감지: 쓴 지 10초 안의 재사용은 다시 보낸 요청으로 보고 그 묶음만 폐기, 10초가 넘으면 그 사용자의 Refresh 토큰 전부 폐기
+- 로그아웃: 그 기기의 묶음만 폐기, 항상 204. 다른 사람의 토큰은 폐기하지 않음. Access 토큰은 만료(최대 30분)까지 그대로 (PRD 13장 '로그아웃 시 Access 토큰 무효화' 정함)
+- Nest 담당자 확인 전

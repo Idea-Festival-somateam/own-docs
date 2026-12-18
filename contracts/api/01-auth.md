@@ -166,7 +166,7 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 응답 200: 로그인 응답의 토큰 필드 4개 (accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt)
 
 - API가 TOKEN_EXPIRED를 주면 호출한다. 여러 요청이 동시에 만료돼도 앱은 재발급을 한 번만 보내고, 나머지 요청은 새 토큰으로 다시 보낸다.
-- 재발급할 때마다 Refresh 토큰도 새로 주고, 쓴 토큰은 바로 폐기한다. 이미 쓴 Refresh 토큰이 다시 오면 그 사용자의 토큰을 모두 폐기한다 (PRD 13장).
+- 재발급할 때마다 Refresh 토큰도 새로 주고, 쓴 토큰은 바로 폐기한다. 이미 쓴 Refresh 토큰이 다시 오면 그 사용자의 Refresh 토큰을 모두 폐기한다 (PRD 13장). 단, 쓴 지 10초 안에 다시 온 것은 응답을 못 받고 다시 보낸 요청으로 보고 그 기기의 토큰만 폐기한다 (contracts/jwt.md).
 
 에러: REFRESH_TOKEN_INVALID (401), REFRESH_TOKEN_EXPIRED (401)
 
@@ -180,4 +180,7 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 
 응답 204
 
-- 보낸 Refresh 토큰을 더 이상 쓸 수 없게 한다.
+- 보낸 Refresh 토큰을 더 이상 쓸 수 없게 한다. 그 기기만 로그아웃되고 다른 기기는 그대로다.
+- 이미 폐기됐거나 만료됐거나 잘못된 Refresh 토큰, 다른 사람의 Refresh 토큰을 보내도 204다. 다른 사람의 토큰은 폐기하지 않는다.
+- Access 토큰이 만료됐으면 TOKEN_EXPIRED를 받는다. 재발급한 뒤 다시 보낸다.
+- 이미 발급한 Access 토큰은 만료(최대 30분)까지 유효하다. 자세한 규칙은 contracts/jwt.md.

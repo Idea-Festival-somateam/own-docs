@@ -12,8 +12,5 @@
 | `api/05-mypage-notification.md` | 마이페이지, 알림, 알림 설정, 차단 REST | 앱 ↔ Spring |
 | `api/06-chat.md` | 채팅 REST, 메시지 요청, Socket.IO 이벤트 | 앱 ↔ Nest |
 | `api/07-server-to-server.md` | Redis 이벤트 (Spring → Nest), Spring 내부 API (Nest → Spring) | Spring ↔ Nest |
+| `jwt.md` | JWT 서명(RS256)·클레임·키, 검증과 실패 응답, Refresh 회전·재사용 감지, 로그아웃 | Spring ↔ Nest |
 | `api/08-error-codes.md` | 에러 응답 형식과 코드 목록 | 세 레포 모두 |
-
-## 아직 없는 계약
-
-- **JWT 설정**: Access 30분, Refresh 14일, 재발급마다 Refresh 회전은 정했다 (`api/00-common.md` 정한 세부 값). 서명 알고리즘, 클레임 이름, 키 공유 방식은 정하지 않았다. Spring과 Nest가 같은 토큰을 검증하므로 정하면 여기에 `jwt.md`로 추가한다.
