@@ -1,0 +1,173 @@
+# OWN API 명세서
+
+> 2026-12-17 · 초안 · 기준 문서: OWN PRD (v0.4) · 코드가 생기면 이 명세와 다른 부분을 여기서 먼저 고친다.
+
+## 서버
+
+| 서버 | 기본 주소 | 담당 |
+| --- | --- | --- |
+| Spring 메인 서버 | https://{api-host} | 회원, 프로필, 모집글, 참가, 추천, AI, 마이페이지, 알림 |
+| Nest 채팅 서버 | https://{chat-host} | 채팅 REST, Socket.IO |
+
+실제 주소는 학교 서버에 배포한 뒤 정한다.
+
+## 공통 규칙
+
+- 경로: /v1/... (예: /v1/auth/login)
+- 인증: 로그인이 필요한 API는 헤더에 Authorization: Bearer {accessToken}
+- 형식: 요청·응답 모두 JSON, 필드 이름은 camelCase
+- ID: 숫자
+- 시간: ISO 8601 + 한국 시간대. 예: 2026-12-13T14:00:00+09:00. 날짜만은 2008-03-15
+- 성공 응답: 데이터를 그대로 준다. 만들면 201, 본문이 없으면 204
+- 실패 응답: HTTP 상태 코드 + 공통 에러 형식 (8. 에러 코드)
+
+```json
+{
+  "code": "CAPACITY_FULL",
+  "message": "정원이 다 찼어요.",
+  "details": []
+}
+```
+
+### 페이지네이션
+
+정렬된 목록 (모집글, 추천, 내 모집글, 내 참가 모임): page (0부터), size (기본 20, 최대 50)
+
+```json
+{ "content": [], "page": 0, "size": 20, "totalElements": 134, "totalPages": 7, "hasNext": true }
+```
+
+계속 쌓이는 목록 (채팅 메시지, 채팅방, 알림, 활동 내역): cursor, size
+
+```json
+{ "content": [], "nextCursor": "eyJpZCI6MTIwfQ", "hasNext": true }
+```
+
+첫 요청은 cursor 없이 보내고, 다음 요청에 받은 nextCursor를 그대로 넣는다.
+
+### 권한 표기
+
+| 표기 | 뜻 |
+| --- | --- |
+| 공개 | 로그인 없이 가능 |
+| 회원 | 로그인한 회원 |
+| 작성자 | 해당 모집글을 만든 회원 |
+| 참가자 | 해당 모임의 확정 참가자 |
+| 방 멤버 | 해당 채팅방에 들어갈 수 있는 회원 (1:1 방은 메시지 요청이 수락된 두 사람) |
+| 보낸 사람·받은 사람 | 해당 메시지 요청을 보내거나 받은 회원 |
+| 내부 | Nest 서버만 (서비스 토큰) |
+
+## 공통 값
+
+| 이름 | 값 |
+| --- | --- |
+| Region | DONG_GU (동구), SEO_GU (서구), NAM_GU (남구), BUK_GU (북구), GWANGSAN_GU (광산구) |
+| Sport | 고정 목록 코드 + OTHER (기타). 목록은 아직 미정 (PRD Q-01), 예시는 BADMINTON, SOCCER |
+| Level | ENTRY (입문), BEGINNER (초급), INTERMEDIATE (중급), ADVANCED (고급) |
+| Gender | MALE (남성), FEMALE (여성) |
+| PreferredTime | WEEKDAY_MORNING, WEEKDAY_AFTERNOON, WEEKDAY_EVENING, WEEKDAY_NIGHT, WEEKEND_MORNING, WEEKEND_AFTERNOON, WEEKEND_EVENING, WEEKEND_NIGHT. 평일은 월~금, 주말은 토·일. 시간대 구간은 TimeSlot과 같다 (PRD BR-19a) |
+| TimeSlot | MORNING (6~12시), AFTERNOON (12~18시), EVENING (18~22시), NIGHT (22~6시) |
+| PostStatus | OPEN (모집 중), CLOSED (모집 완료), CANCELLED (모집 취소), ENDED (종료) |
+| ClosedReason | CAPACITY (정원), DEADLINE (마감 시간). CLOSED일 때만 값이 있음 |
+| ParticipationStatus | CONFIRMED (확정), CANCELLED (취소) |
+| MessageRequestStatus | PENDING (대기), ACCEPTED (수락), REJECTED (거절), EXPIRED (만료) |
+| RoomType | GROUP (모임 채팅), DIRECT (1:1) |
+
+## 공통 객체
+
+### PostSummary (목록·카드용)
+
+```json
+{
+  "postId": 42,
+  "title": "주말 배드민턴 초보 모임",
+  "sport": "BADMINTON",
+  "sportOther": null,
+  "region": "BUK_GU",
+  "place": "운암동 국민체육센터",
+  "startAt": "2026-12-13T14:00:00+09:00",
+  "endAt": "2026-12-13T16:00:00+09:00",
+  "deadlineAt": "2026-12-13T14:00:00+09:00",
+  "deadlineCustom": false,
+  "capacity": 6,
+  "confirmedCount": 3,
+  "status": "OPEN",
+  "closedReason": null,
+  "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
+  "thumbnailUrl": null,
+  "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null }
+}
+```
+
+- confirmedCount는 작성자를 포함한다 (PRD BR-01).
+- deadlineAt은 실제 마감 시간이다. 작성자가 비웠으면 startAt과 같고 deadlineCustom이 false다 (PRD BR-04).
+- conditions의 값이 null이면 그 조건은 없다.
+- thumbnailUrl은 모집글의 첫 번째 사진이다. 사진이 없으면 null.
+
+### PostDetail (상세)
+
+PostSummary 필드 전부 + description, imageUrls, participants, myParticipation, joinable, chatRoomId, createdAt. 자세한 예시는 3. 모집글·참가의 GET /v1/posts/{postId}.
+
+### UserPublic (다른 사람 프로필)
+
+```json
+{
+  "userId": 7,
+  "nickname": "셔틀콕",
+  "profileImageUrl": null,
+  "bio": "주말마다 칩니다",
+  "regions": ["BUK_GU"],
+  "sports": [ { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" } ],
+  "gender": "FEMALE",
+  "ageGroup": 10,
+  "followerCount": 8,
+  "followingCount": 3,
+  "isFollowing": false
+}
+```
+
+- gender, ageGroup, regions는 본인이 비공개로 하면 null (PRD BR-16). ageGroup은 10살 단위 (10 = 10대).
+- followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27).
+
+## 정한 세부 값
+
+2026-12-02와 12-17에 팀과 정한 세부 값이다. 바뀌면 이 표와 해당 페이지를 같이 고친다.
+
+| 항목 | 정한 값 |
+| --- | --- |
+| 닉네임 길이 | 2~12자 |
+| 자기소개 길이 | 150자 |
+| 모집글 제목·설명 길이 | 제목 40자, 설명 1000자 |
+| 모집 취소 사유 길이 | 100자, 선택 |
+| AI 요청 메시지 길이 | 500자 |
+| 채팅 메시지 길이 | 1000자 |
+| 프로필 사진 | jpg·png, 5MB 이하. Spring이 받아 AWS S3에 저장 |
+| 이메일 인증 후 가입 유효 시간 | 30분 |
+| 페이지 크기 | 기본 20, 최대 50 (채팅 메시지는 기본 50) |
+| 인기 모집글 동점 처리 | 일정이 가까운 순 |
+| 필수 알림 | 참가 확정, 일정 변경은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너)는 끌 수 있음 |
+| 참가 확정 알림 대상 | 작성자에게만 (새 참가자가 확정되면) |
+| 참가 조건을 바꿨을 때 이미 확정된 참가자 | 그대로 유지. 바뀐 조건은 새로 신청하는 사람부터 적용 |
+| 조건 추천에서 수준 조건이 없는 글의 수준 점수 | 맞는 것으로 본다 (누구나 참가 가능한 글) |
+| 차단으로 막힌 1:1 방의 이전 기록 | 목록에 남고 기록은 보임. 메시지 전송만 불가 |
+| 종목 수준 미설정자의 수준 조건 신청 | 앱이 그 자리에서 수준을 입력받아 저장한 뒤 다시 신청 (LEVEL_NOT_SET) |
+| 나이 조건 계산 기준 시점 | 모임 날짜 기준 만 나이 |
+| 토큰 만료 시간, Refresh 회전 | Access 30분, Refresh 14일. 재발급마다 Refresh도 새로 주고, 쓴 Refresh가 다시 오면 그 사용자 토큰 전부 폐기 |
+| 메시지 요청 첫 메시지 | 1~1000자, 꼭 넣어야 함 |
+| 메시지 요청 만료 | 7일. 만료되면 다시 요청 가능 |
+| 거절된 메시지 요청 | 보낸 사람에게 '거절됨' 표시, 같은 상대에게 다시 요청 불가 |
+| 차단 해제 후 1:1 방 | 차단 때문에 막혔던 방에서 바로 다시 대화 가능 |
+| 모집글 사진 | 최대 3장, 장당 jpg·png 5MB 이하. 프로필 사진과 같이 Spring을 거쳐 S3에 저장 |
+| 기타 종목 이름 길이 | 2~20자 |
+| 공개 설정 처음 값 | 성별, 나이대, 활동 지역 모두 공개 |
+
+## 페이지
+
+- 1. 회원·인증 (하위 페이지)
+- 2. 프로필 (하위 페이지)
+- 3. 모집글·참가 (하위 페이지)
+- 4. 추천·AI (하위 페이지)
+- 5. 마이페이지·알림 (하위 페이지)
+- 6. 채팅 (Nest) (하위 페이지)
+- 7. 서버 간 통신 (Redis · 내부 API) (하위 페이지)
+- 8. 에러 코드 (하위 페이지)
