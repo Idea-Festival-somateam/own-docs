@@ -38,8 +38,9 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 
 - 코드는 5분 뒤 만료되고, 재발송은 1분 뒤부터 된다 (PRD BR-14).
 - 새 코드를 보내면 이전 코드는 쓸 수 없다.
+- 같은 이메일로는 1시간에 5번까지 보낸다. 넘으면 RATE_LIMITED를 준다.
 
-에러: EMAIL_ALREADY_REGISTERED (409), CODE_RESEND_TOO_SOON (429), INVALID_REQUEST (400)
+에러: EMAIL_ALREADY_REGISTERED (409), CODE_RESEND_TOO_SOON (429), RATE_LIMITED (429), INVALID_REQUEST (400)
 
 ## POST /v1/auth/email-codes/verify
 
@@ -82,6 +83,9 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 ```
 
 - 화면 안내용이다. 실제 중복은 가입·프로필 수정 때 다시 검사한다.
+- 영문 대소문자만 다른 닉네임이 이미 있으면 false다.
+
+에러: INVALID_REQUEST (400). 2~12자가 아니거나 한글, 영문, 숫자, 밑줄(_)이 아닌 글자가 있을 때
 
 ## GET /v1/terms
 
@@ -116,9 +120,9 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 응답 201: 로그인 응답과 같다. 가입하면 바로 로그인된다.
 
 - 모든 필드가 필수다 (PRD BR-14).
-- 비밀번호는 8~16자이고 영문, 숫자, 특수문자를 모두 넣어야 한다.
+- 비밀번호는 8~16자이고 영문, 숫자, 특수문자를 모두 넣어야 한다. 한글과 공백은 쓸 수 없다.
 - 생년월일 기준 만 14세 미만은 거부한다 (PRD BR-13).
-- 닉네임은 2~12자, 중복 불가.
+- 닉네임은 2~12자, 한글·영문·숫자·밑줄(_)만, 중복 불가. 영문 대소문자만 달라도 중복이다.
 - 성별·나이대 공개는 기본값 공개로 만든다 (PRD BR-16).
 
 에러: EMAIL_NOT_VERIFIED (400), EMAIL_ALREADY_REGISTERED (409), NICKNAME_DUPLICATED (409), PASSWORD_POLICY_VIOLATION (400), UNDER_AGE (400), REQUIRED_TERMS_NOT_AGREED (400), INVALID_REQUEST (400)
@@ -150,10 +154,10 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 
 - onboardingCompleted: 관심 종목과 활동 지역을 설정했는지. false면 앱이 설정 화면으로 보낸다.
 - 이메일과 비밀번호 중 무엇이 틀렸는지 구분하지 않는다.
-- 로그인 실패 잠금은 없다 (PRD BR-14). 요청 속도 제한은 기술 결정 (PRD 13장).
+- 로그인 실패 잠금은 없다 (PRD BR-14). 대신 같은 IP에서 1분에 30번까지 받고, 넘으면 RATE_LIMITED를 준다.
 - Access 토큰은 30분, Refresh 토큰은 14일 뒤 만료된다.
 
-에러: LOGIN_FAILED (401)
+에러: LOGIN_FAILED (401), RATE_LIMITED (429), INVALID_REQUEST (400)
 
 ## POST /v1/auth/reissue
 
