@@ -204,11 +204,24 @@
 [
   { "code": "BADMINTON", "name": "배드민턴" },
   { "code": "SOCCER", "name": "축구" },
+  { "code": "FUTSAL", "name": "풋살" },
+  { "code": "BASKETBALL", "name": "농구" },
+  { "code": "BASEBALL", "name": "야구" },
+  { "code": "VOLLEYBALL", "name": "배구" },
+  { "code": "TABLE_TENNIS", "name": "탁구" },
+  { "code": "TENNIS", "name": "테니스" },
+  { "code": "BOWLING", "name": "볼링" },
+  { "code": "RUNNING", "name": "러닝" },
+  { "code": "CYCLING", "name": "자전거" },
+  { "code": "HIKING", "name": "등산" },
+  { "code": "FITNESS", "name": "헬스" },
+  { "code": "SWIMMING", "name": "수영" },
+  { "code": "CLIMBING", "name": "클라이밍" },
   { "code": "OTHER", "name": "기타" }
 ]
 ```
 
-- 고정 목록은 아직 미정이다 (PRD Q-01). 위는 예시.
+- 고정 목록 15개와 OTHER를 이 순서로 준다 (PRD BR-18).
 
 ## GET /v1/regions
 

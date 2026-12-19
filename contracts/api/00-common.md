@@ -62,7 +62,7 @@
 | 이름 | 값 |
 | --- | --- |
 | Region | DONG_GU (동구), SEO_GU (서구), NAM_GU (남구), BUK_GU (북구), GWANGSAN_GU (광산구) |
-| Sport | 고정 목록 코드 + OTHER (기타). 목록은 아직 미정 (PRD Q-01), 예시는 BADMINTON, SOCCER |
+| Sport | BADMINTON (배드민턴), SOCCER (축구), FUTSAL (풋살), BASKETBALL (농구), BASEBALL (야구), VOLLEYBALL (배구), TABLE_TENNIS (탁구), TENNIS (테니스), BOWLING (볼링), RUNNING (러닝), CYCLING (자전거), HIKING (등산), FITNESS (헬스), SWIMMING (수영), CLIMBING (클라이밍), OTHER (기타) (PRD BR-18) |
 | Level | ENTRY (입문), BEGINNER (초급), INTERMEDIATE (중급), ADVANCED (고급) |
 | Gender | MALE (남성), FEMALE (여성) |
 | PreferredTime | WEEKDAY_MORNING, WEEKDAY_AFTERNOON, WEEKDAY_EVENING, WEEKDAY_NIGHT, WEEKEND_MORNING, WEEKEND_AFTERNOON, WEEKEND_EVENING, WEEKEND_NIGHT. 평일은 월~금, 주말은 토·일. 시간대 구간은 TimeSlot과 같다 (PRD BR-19a) |
