@@ -144,7 +144,7 @@
 ```
 
 - gender, ageGroup, regions는 본인이 비공개로 하면 null (PRD BR-16). ageGroup은 10살 단위 (10 = 10대).
-- followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27). 로그인하지 않았으면 isFollowing은 false.
+- followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27). 로그인하지 않았거나 본인 프로필이면 isFollowing은 false.
 - 이메일, 생년월일은 절대 주지 않는다.
 
 에러: USER_NOT_FOUND (404, 탈퇴한 사용자 포함)
@@ -191,6 +191,11 @@
 ```
 
 - 회원 누구나 볼 수 있다 (PRD BR-27). isFollowing은 내가 그 사람을 팔로우 중인지다.
+- 최근에 팔로우한 순.
+- 나와 어느 쪽으로든 차단 관계인 사람은 목록에서 뺀다 (PRD BR-25). 차단 관계인 상대의 목록 자체는 볼 수 있다.
+- followerCount, followingCount는 차단으로 줄이지 않는다. 그래서 보는 사람에 따라 수와 목록 길이가 다를 수 있다.
+
+에러: USER_NOT_FOUND (404)
 
 ## GET /v1/users/{userId}/hosted-posts
 

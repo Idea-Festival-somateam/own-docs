@@ -37,13 +37,15 @@
 { "content": [], "page": 0, "size": 20, "totalElements": 134, "totalPages": 7, "hasNext": true }
 ```
 
-계속 쌓이는 목록 (채팅 메시지, 채팅방, 알림, 활동 내역): cursor, size
+계속 쌓이는 목록 (채팅 메시지, 채팅방, 알림, 활동 내역, 팔로워·팔로잉, 차단 목록): cursor, size (기본 20, 최대 50)
 
 ```json
 { "content": [], "nextCursor": "eyJpZCI6MTIwfQ", "hasNext": true }
 ```
 
 첫 요청은 cursor 없이 보내고, 다음 요청에 받은 nextCursor를 그대로 넣는다.
+
+size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만들지 않은 cursor도 400 INVALID_REQUEST다. 두 방식 모두 같다.
 
 ### 권한 표기
 
