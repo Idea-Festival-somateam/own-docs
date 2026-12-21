@@ -157,8 +157,10 @@
 
 - jpg·png, 5MB 이하. 프로필 사진처럼 Spring이 받아 AWS S3에 저장하고 주소를 돌려준다.
 - 모집글 하나에 최대 3장 (작성·수정 때 imageUrls로 검사).
+- 프로필 사진처럼 촬영 위치(EXIF GPS)와 XMP 정보는 지우고 저장한다.
+- 사진 올리기는 사용자당 하루 30번까지다. 프로필 사진(POST /v1/me/profile-image)과 합쳐서 세고, 한국 시간 자정에 다시 센다. 넘으면 RATE_LIMITED를 준다.
 
-에러: FILE_TOO_LARGE (413), UNSUPPORTED_FILE_TYPE (415)
+에러: FILE_TOO_LARGE (413), UNSUPPORTED_FILE_TYPE (415), RATE_LIMITED (429)
 
 ## PATCH /v1/posts/{postId}
 
