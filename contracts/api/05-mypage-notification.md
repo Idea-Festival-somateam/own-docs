@@ -88,6 +88,8 @@
       "title": "일정이 바뀌었어요",
       "body": "주말 배드민턴 초보 모임이 12/14(일) 14:00로 바뀌었어요.",
       "postId": 42,
+      "requestId": null,
+      "clubId": null,
       "read": false,
       "createdAt": "2026-12-02T22:30:00+09:00"
     }
@@ -98,7 +100,9 @@
 ```
 
 - type과 받는 사람: PARTICIPATION_CONFIRMED (새 참가자 확정, 작성자), PARTICIPATION_CANCELLED (참가자가 취소, 작성자), POST_CLOSED (정원이 다 차거나 마감 시간이 돼서 모집 완료, 작성자), SCHEDULE_CHANGED (일정 변경, 확정 참가자), POST_CANCELLED (모집 취소, 확정 참가자), MESSAGE_REQUEST_RECEIVED (메시지 요청을 받음, 받은 사람), MESSAGE_REQUEST_ACCEPTED (보낸 요청이 수락됨, 보낸 사람)
+- 클럽 알림의 type과 받는 사람 (PRD v2 BR-108): CLUB_JOIN_REQUESTED (가입 신청이 옴, 클럽장과 운영진), CLUB_JOIN_APPROVED (가입 승인, 신청한 사람), CLUB_JOIN_REJECTED (가입 거절, 신청한 사람), CLUB_KICKED (강퇴, 강퇴된 사람), CLUB_ROLE_CHANGED (클럽장을 넘겨받거나 운영진으로 지정·해제됨, 본인)
 - 메시지 요청 알림은 postId가 null이고 requestId가 있다. 알림을 누르면 앱은 요청 상세나 1:1 방으로 간다.
+- 클럽 알림은 clubId만 있고 postId와 requestId는 null이다. 알림을 누르면 앱은 CLUB_JOIN_REQUESTED면 가입 신청 목록으로, 나머지는 클럽 상세로 간다. 그 사이에 해체된 클럽이면 CLUB_NOT_FOUND가 온다.
 - 최신순.
 - 채팅 메시지는 알림 목록에 쌓지 않는다. 채팅 탭의 안 읽은 수로 보여준다 (채팅 페이지의 GET /v1/chat/unread-count). 다른 화면에 있을 때는 앱이 새 메시지를 배너로 띄우고, 알림 설정의 chatBanner로 끌 수 있다.
 - MVP는 앱 내 알림만. 푸시는 MVP 이후 (PRD BR-26).
@@ -133,15 +137,20 @@
   "participationCancelled": true,
   "postClosed": true,
   "messageRequest": true,
-  "chatBanner": true
+  "chatBanner": true,
+  "clubJoinRequest": true,
+  "clubJoinResult": true,
+  "clubKicked": true,
+  "clubRoleChanged": true
 }
 ```
 
 ## PUT /v1/me/notification-settings
 
-요청: 위와 같은 형식. 응답 200: 바뀐 설정.
+요청: 위와 같은 형식. 모든 칸을 보낸다. 응답 200: 바뀐 설정.
 
-- 필수 알림은 끌 수 없다. 필수는 참가 확정(작성자)과 일정 변경이다. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너)는 끌 수 있다 (PRD BR-26).
+- 필수 알림은 끌 수 없다. 필수는 참가 확정(작성자), 일정 변경, 클럽 강퇴(clubKicked), 클럽 역할 변경(clubRoleChanged)이다. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과)는 끌 수 있다 (PRD BR-26, PRD v2 BR-108).
+- clubJoinRequest는 CLUB_JOIN_REQUESTED, clubJoinResult는 CLUB_JOIN_APPROVED와 CLUB_JOIN_REJECTED를 켜고 끈다.
 - 필수 알림을 false로 보내면 REQUIRED_NOTIFICATION (400).
 - chatBanner는 앱이 쓰는 설정이다. 다른 화면에 있을 때 message:new가 오면 앱 안 배너를 띄울지 정한다. 채팅은 여전히 알림 목록에 쌓지 않는다.
 

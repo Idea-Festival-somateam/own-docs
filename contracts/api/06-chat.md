@@ -6,7 +6,7 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| GET | /v1/chat/rooms | 회원 | 내 채팅방 목록 (type으로 모임 채팅·1:1 나눠 보기) |
+| GET | /v1/chat/rooms | 회원 | 내 채팅방 목록 (type으로 모임·클럽·1:1 나눠 보기) |
 | GET | /v1/chat/unread-count | 회원 | 전체 안 읽은 메시지 수 (채팅 탭 배지) |
 | POST | /v1/chat/message-requests | 회원 | 메시지 요청 보내기 |
 | GET | /v1/chat/message-requests/received | 회원 | 받은 요청 목록 (대기 중) |
@@ -20,7 +20,7 @@
 
 ### GET /v1/chat/rooms
 
-쿼리: type (GROUP, DIRECT, 생략하면 전체), cursor, size
+쿼리: type (GROUP, CLUB, DIRECT, 생략하면 전체), cursor, size
 
 응답 200: 커서 응답
 
@@ -31,6 +31,7 @@
       "roomId": 88,
       "type": "GROUP",
       "post": { "postId": 42, "title": "주말 배드민턴 초보 모임", "startAt": "2026-12-13T14:00:00+09:00", "status": "OPEN" },
+      "club": null,
       "peer": null,
       "lastMessage": { "messageId": 5021, "content": "내일 봬요!", "senderNickname": "셔틀콕", "createdAt": "2026-12-12T21:00:00+09:00" },
       "unreadCount": 2,
@@ -40,9 +41,23 @@
       "lastActivityAt": "2026-12-12T21:00:00+09:00"
     },
     {
+      "roomId": 95,
+      "type": "CLUB",
+      "post": null,
+      "club": { "clubId": 15, "name": "북구 셔틀콕", "imageUrl": null },
+      "peer": null,
+      "lastMessage": { "messageId": 5090, "content": "이번 주 토요일에 쳐요", "senderNickname": "셔틀콕", "createdAt": "2026-12-11T20:00:00+09:00" },
+      "unreadCount": 1,
+      "readOnly": false,
+      "blocked": false,
+      "closed": false,
+      "lastActivityAt": "2026-12-11T20:00:00+09:00"
+    },
+    {
       "roomId": 91,
       "type": "DIRECT",
       "post": null,
+      "club": null,
       "peer": { "userId": 12, "nickname": "스매시", "profileImageUrl": null },
       "lastMessage": { "messageId": 5100, "content": "라켓 빌릴 수 있나요?", "senderNickname": "스매시", "createdAt": "2026-12-11T18:00:00+09:00" },
       "unreadCount": 0,
@@ -59,6 +74,8 @@
 
 - 최근 활동 순.
 - 모집이 취소된 모임의 방은 바로 닫히고 목록에서 빠진다. 메시지 원문은 서버에 30일 보관한 뒤 지운다 (PRD BR-21). 종료된 모임의 방은 readOnly가 true.
+- CLUB 방은 클럽마다 하나고 클럽 멤버만 쓴다. 가입하면 들어가고, 나가거나 강퇴되면 목록에서 빠지고 이전 기록도 볼 수 없다. 클럽을 해체하면 모집 취소 때처럼 닫히고 목록에서 빠지고, 원문은 30일 뒤 지운다 (PRD v2 BR-49). readOnly, blocked, closed는 늘 false다.
+- 차단 관계인 두 사람이 같은 클럽 방에 있어도 그대로 대화할 수 있다. 모임 단체 채팅방과 같다.
 - DIRECT 방의 blocked가 true면 차단으로 막힌 상태라 보낼 수 없다 (PRD BR-25). 방은 목록에 남고 이전 기록도 계속 볼 수 있다. 차단이 풀리면 다시 false가 된다.
 - DIRECT 방의 closed가 true면 상대가 나가서 닫힌 방이라 둘 다 보낼 수 없다. 이전 기록은 계속 볼 수 있다. 나간 사람의 목록에서는 방이 빠진다. 새 메시지 요청이 수락되면 같은 방이 이전 기록과 함께 다시 열린다 (PRD BR-20).
 
@@ -185,7 +202,7 @@
 { "roomId": 91, "closed": true }
 ```
 
-- 1:1 방만 나갈 수 있다. 단체 채팅방은 참가 취소로만 나간다.
+- 1:1 방만 나갈 수 있다. 모임 채팅방은 참가 취소로, 클럽 채팅방은 클럽 나가기(DELETE /v1/clubs/{clubId}/members/me)로만 나간다.
 - 한 사람이 나가면 방이 닫히고 둘 다 보낼 수 없다. 상대에게 direct:closed를 보낸다. 다시 대화하려면 새로 요청한다 (PRD BR-20).
 - 나간 사람의 채팅방 목록에서는 방이 빠진다. 남은 사람의 목록에는 closed가 true로 남고 이전 기록을 볼 수 있다.
 
@@ -226,7 +243,7 @@
 
 - 삭제된 메시지는 deleted true, content null. 앱은 '삭제된 메시지'로 보여준다. 원문은 서버에만 30일 보관한 뒤 지운다 (PRD BR-22).
 - 탈퇴한 사람의 메시지는 '탈퇴한 사용자'로 준다.
-- 참가를 취소한 사람은 단체방 기록을 볼 수 없다 (NOT_ROOM_MEMBER).
+- 참가를 취소한 사람은 단체방 기록을 볼 수 없다 (NOT_ROOM_MEMBER). 클럽에서 나가거나 강퇴된 사람도 클럽 방 기록을 볼 수 없다.
 
 에러: ROOM_NOT_FOUND (404), NOT_ROOM_MEMBER (403)
 
@@ -276,10 +293,10 @@ message:send 예시
 | message:new | { message } | 새 메시지 (REST 메시지와 같은 형식) |
 | message:deleted | { roomId, messageId } | '삭제된 메시지'로 바꿈 |
 | room:read | { roomId, userId, lastReadMessageId } | 누가 어디까지 읽었는지 |
-| room:member-joined | { roomId, user } | 참가 확정으로 들어옴 |
-| room:member-left | { roomId, userId } | 참가 취소로 나감 |
-| room:removed | { roomId, reason } | 내가 방에서 빠짐. reason: PARTICIPATION_CANCELLED |
-| room:closed | { roomId, reason } | 방이 닫힘. reason: POST_CANCELLED, POST_DELETED |
+| room:member-joined | { roomId, user } | 참가 확정이나 클럽 가입으로 들어옴 |
+| room:member-left | { roomId, userId } | 참가 취소, 클럽 나가기, 강퇴로 나감. 강퇴인지는 알려주지 않는다 |
+| room:removed | { roomId, reason } | 내가 방에서 빠짐. reason: PARTICIPATION_CANCELLED, CLUB_LEFT, CLUB_KICKED |
+| room:closed | { roomId, reason } | 방이 닫힘. reason: POST_CANCELLED, POST_DELETED, CLUB_DISBANDED |
 | room:read-only | { roomId, reason } | 읽기 전용이 됨. reason: POST_ENDED |
 | direct:blocked | { roomId } | 차단으로 1:1이 막힘 |
 | direct:unblocked | { roomId } | 차단이 풀려 다시 보낼 수 있음 |

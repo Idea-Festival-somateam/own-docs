@@ -39,9 +39,16 @@
 | post.ended | { postId } | 읽기 전용으로, room:read-only (POST_ENDED) |
 | participation.confirmed | { postId, userId } | 단체방 멤버 추가, room:member-joined |
 | participation.cancelled | { postId, userId, reason } | 멤버 제거, 그 사용자 소켓을 방에서 빼고 room:removed. reason: USER_CANCELLED, WITHDRAWN |
+| club.created | { clubId, leaderId } | 클럽 채팅방 생성, 클럽장을 멤버로. 클럽당 하나, 이미 있으면 무시 (PRD v2 BR-49) |
+| club.joined | { clubId, userId } | 클럽 방 멤버 추가, room:member-joined |
+| club.left | { clubId, userId, reason } | 멤버 제거, 그 사용자 소켓을 방에서 빼고 room:removed (LEFT면 CLUB_LEFT, KICKED면 CLUB_KICKED). reason: LEFT, KICKED |
+| club.disbanded | { clubId } | 클럽 방 닫기, 목록에서 숨김, room:closed (CLUB_DISBANDED). 원문은 30일 뒤 지운다 |
 | user.blocked | { blockerId, blockedId } | 둘 사이 1:1 방 전송을 막고 direct:blocked. 둘 사이에 대기 중인 메시지 요청을 지운다 (PRD BR-25) |
 | user.unblocked | { blockerId, blockedId } | 차단 때문에 막혔던 1:1 방을 다시 열고 direct:unblocked. 반대쪽 차단이 남아 있으면 그대로 둔다 |
 | user.withdrawn | { userId } | (MVP 이후) 그 사용자 표시를 '탈퇴한 사용자'로 |
+
+- 클럽장 넘기기와 운영진 지정·해제는 방 멤버가 바뀌지 않아서 이벤트를 보내지 않는다.
+- Nest는 모르는 type을 기록하지 않고 넘긴다. 그래서 club.* 이벤트를 처리하는 Nest를 Spring보다 먼저 배포한다. 순서가 바뀌면 그 사이에 만든 클럽은 방이 생기지 않는다.
 
 ---
 
@@ -55,6 +62,8 @@
 | GET | /internal/v1/posts/{postId}/chat-membership?userId= | 단체방 입장·재연결·이벤트 수신 때 최신 권한 확인 |
 | GET | /internal/v1/direct-chat/permission?userId=&targetUserId= | 메시지 요청 보내기·수락, 1:1 방 입장·전송 때 (차단 확인) |
 | GET | /internal/v1/posts/{postId}/summary | 채팅방 목록의 모임 정보 |
+| GET | /internal/v1/clubs/{clubId}/chat-membership?userId= | 클럽 방 입장·재연결·메시지 전송 때 최신 권한 확인 |
+| GET | /internal/v1/clubs/{clubId}/summary | 채팅방 목록의 클럽 정보 |
 | POST | /internal/v1/users/summaries | 메시지에 보낸 사람 정보를 붙일 때 |
 | POST | /internal/v1/notifications | 메시지 요청 알림 만들기 (받음, 수락됨) |
 
@@ -89,6 +98,23 @@
 ```json
 { "postId": 42, "authorId": 7, "title": "주말 배드민턴 초보 모임", "startAt": "2026-12-13T14:00:00+09:00", "status": "OPEN" }
 ```
+
+### GET /internal/v1/clubs/{clubId}/chat-membership?userId=12
+
+```json
+{ "clubId": 15, "member": true, "role": "MEMBER" }
+```
+
+- member: 지금 클럽 멤버면 true. role: ClubRole 또는 NONE.
+- 없거나 해체된 클럽이면 404 CLUB_NOT_FOUND. Nest는 닫힌 방으로 본다. 본문이 CLUB_NOT_FOUND가 아닌 404는 설정 문제이므로 실패로 보고 방을 닫지 않는다.
+
+### GET /internal/v1/clubs/{clubId}/summary
+
+```json
+{ "clubId": 15, "name": "북구 셔틀콕", "imageUrl": null }
+```
+
+- 없거나 해체된 클럽이면 404 CLUB_NOT_FOUND.
 
 ### POST /internal/v1/users/summaries
 

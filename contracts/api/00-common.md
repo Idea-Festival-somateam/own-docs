@@ -6,7 +6,7 @@
 
 | 서버 | 기본 주소 | 담당 |
 | --- | --- | --- |
-| Spring 메인 서버 | https://{api-host} | 회원, 프로필, 모집글, 참가, 추천, AI, 마이페이지, 알림 |
+| Spring 메인 서버 | https://{api-host} | 회원, 프로필, 모집글, 참가, 추천, AI, 마이페이지, 알림, 클럽 |
 | Nest 채팅 서버 | https://{chat-host} | 채팅 REST, Socket.IO |
 
 실제 주소는 학교 서버에 배포한 뒤 정한다.
@@ -31,7 +31,7 @@
 
 ### 페이지네이션
 
-정렬된 목록 (모집글, 추천, 내 모집글, 내 참가 모임): page (0부터), size (기본 20, 최대 50)
+정렬된 목록 (모집글, 추천, 내 모집글, 내 참가 모임, 클럽과 클럽 멤버·가입 신청·강퇴 목록): page (0부터), size (기본 20, 최대 50)
 
 ```json
 { "content": [], "page": 0, "size": 20, "totalElements": 134, "totalPages": 7, "hasNext": true }
@@ -56,6 +56,9 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | 작성자 | 해당 모집글을 만든 회원 |
 | 참가자 | 해당 모임의 확정 참가자 |
 | 방 멤버 | 해당 채팅방에 들어갈 수 있는 회원 (1:1 방은 메시지 요청이 수락된 두 사람) |
+| 클럽 멤버 | 해당 클럽에 가입한 회원 (클럽장, 운영진 포함) |
+| 클럽장·운영진 | 해당 클럽의 클럽장이나 운영진 |
+| 클럽장 | 해당 클럽의 클럽장 |
 | 보낸 사람·받은 사람 | 해당 메시지 요청을 보내거나 받은 회원 |
 | 내부 | Nest 서버만 (서비스 토큰) |
 
@@ -73,7 +76,10 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | ClosedReason | CAPACITY (정원), DEADLINE (마감 시간). CLOSED일 때만 값이 있음 |
 | ParticipationStatus | CONFIRMED (확정), CANCELLED (취소) |
 | MessageRequestStatus | PENDING (대기), ACCEPTED (수락), REJECTED (거절), EXPIRED (만료) |
-| RoomType | GROUP (모임 채팅), DIRECT (1:1) |
+| RoomType | GROUP (모임 채팅), CLUB (클럽 채팅), DIRECT (1:1) |
+| ClubRole | LEADER (클럽장), STAFF (운영진), MEMBER (멤버) (PRD v2 BR-40) |
+| ClubJoinType | INSTANT (바로 가입), APPROVAL (승인 후 가입) (PRD v2 BR-36) |
+| ClubJoinRequestStatus | PENDING (대기), APPROVED (승인), REJECTED (거절), EXPIRED (만료), CANCELLED (신청한 사람이 취소) |
 
 ## 공통 객체
 
@@ -109,6 +115,10 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 ### PostDetail (상세)
 
 PostSummary 필드 전부 + description, imageUrls, participants, myParticipation, joinable, chatRoomId, createdAt. 자세한 예시는 3. 모집글·참가의 GET /v1/posts/{postId}.
+
+### ClubSummary, ClubDetail (클럽)
+
+9. 클럽의 '클럽 객체'에 있다.
 
 ### UserPublic (다른 사람 프로필)
 
@@ -148,11 +158,11 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 | 이메일 인증 후 가입 유효 시간 | 30분 |
 | 인증코드 발송 제한 | 같은 이메일로 1시간에 5번. 넘으면 RATE_LIMITED |
 | 로그인 요청 제한 | 같은 IP에서 1분에 30번. 넘으면 RATE_LIMITED |
-| 사진 올리기 제한 | 사용자당 하루 30번. 프로필·모집글 사진 합산, 한국 시간 자정에 다시 셈. 넘으면 RATE_LIMITED |
+| 사진 올리기 제한 | 사용자당 하루 30번. 프로필·모집글·클럽 사진 합산, 한국 시간 자정에 다시 셈. 넘으면 RATE_LIMITED |
 | 사진 위치 정보 | 촬영 위치(EXIF GPS)와 XMP는 서버가 지우고 저장. 회전 정보는 남김 |
 | 페이지 크기 | 기본 20, 최대 50 (채팅 메시지는 기본 50) |
 | 인기 모집글 동점 처리 | 일정이 가까운 순 |
-| 필수 알림 | 참가 확정, 일정 변경은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너)는 끌 수 있음 |
+| 필수 알림 | 참가 확정, 일정 변경, 클럽 강퇴, 클럽 역할 변경은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과)는 끌 수 있음 |
 | 참가 확정 알림 대상 | 작성자에게만 (새 참가자가 확정되면) |
 | 참가 조건을 바꿨을 때 이미 확정된 참가자 | 그대로 유지. 바뀐 조건은 새로 신청하는 사람부터 적용 |
 | 조건 추천에서 수준 조건이 없는 글의 수준 점수 | 맞는 것으로 본다 (누구나 참가 가능한 글) |
@@ -167,6 +177,12 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 | 모집글 사진 | 최대 3장, 장당 jpg·png 5MB 이하. 프로필 사진과 같이 Spring을 거쳐 S3에 저장 |
 | 기타 종목 이름 길이 | 2~20자 |
 | 공개 설정 처음 값 | 성별, 나이대, 활동 지역 모두 공개 |
+| 클럽 이름 | 2~20자. 한글, 영문, 숫자, 밑줄(_), 띄어쓰기만. 영문 대소문자나 띄어쓰기만 다르면 중복으로 본다 |
+| 클럽 소개·사진 | 소개 150자, 사진 1장 (프로필 사진과 같은 형식·크기). 둘 다 선택 |
+| 클럽 정원 | 클럽장 포함 2~100명 |
+| 클럽 가입 신청 만료 | 7일. 만료, 거절, 취소 뒤에는 다시 신청 가능 |
+| 클럽장을 넘긴 사람 | 일반 멤버가 됨 |
+| 가입 방식을 바로 가입으로 바꿨을 때 대기 중인 신청 | 그대로 유지. 신청한 사람이 다시 누르면 바로 가입 |
 
 ## 페이지
 
@@ -178,3 +194,4 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 - 6. 채팅 (Nest) (하위 페이지)
 - 7. 서버 간 통신 (Redis · 내부 API) (하위 페이지)
 - 8. 에러 코드 (하위 페이지)
+- 9. 클럽 (하위 페이지)
