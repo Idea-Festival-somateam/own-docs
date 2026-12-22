@@ -4,10 +4,7 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
-| POST | /v1/auth/email-codes | 공개 | 인증코드 발송·재발송 |
-| POST | /v1/auth/email-codes/verify | 공개 | 인증코드 확인 |
 | GET | /v1/auth/nicknames/availability | 공개 | 닉네임 중복 확인 |
-| GET | /v1/terms | 공개 | 가입 약관 목록 |
 | POST | /v1/auth/signup | 공개 | 회원가입 |
 | POST | /v1/auth/login | 공개 | 로그인 |
 | POST | /v1/auth/reissue | 공개 | 토큰 재발급 |
@@ -16,63 +13,6 @@
 MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2).
 
 ---
-
-## POST /v1/auth/email-codes
-
-가입할 이메일로 6자리 인증코드를 보낸다. 재발송도 같은 API를 쓴다.
-
-요청
-
-```json
-{ "email": "ownuser@example.com" }
-```
-
-응답 200
-
-```json
-{
-  "expiresAt": "2026-12-02T23:10:00+09:00",
-  "resendAvailableAt": "2026-12-02T23:06:00+09:00"
-}
-```
-
-- 코드는 5분 뒤 만료되고, 재발송은 1분 뒤부터 된다 (PRD BR-14).
-- 새 코드를 보내면 이전 코드는 쓸 수 없다.
-- 같은 이메일로는 1시간에 5번까지 보낸다. 넘으면 RATE_LIMITED를 준다.
-
-에러: EMAIL_ALREADY_REGISTERED (409), CODE_RESEND_TOO_SOON (429), RATE_LIMITED (429), INVALID_REQUEST (400)
-
-## POST /v1/auth/email-codes/verify
-
-요청
-
-```json
-{ "email": "ownuser@example.com", "code": "482913" }
-```
-
-응답 200
-
-```json
-{
-  "verificationToken": "evt_8f2c1a9d",
-  "expiresAt": "2026-12-02T23:35:00+09:00"
-}
-```
-
-- verificationToken은 회원가입 요청에 그대로 넣는다. 유효 시간은 30분.
-- 5번 틀리면 코드가 무효가 되고 새 코드를 받아야 한다.
-
-틀렸을 때 응답 400
-
-```json
-{
-  "code": "CODE_INVALID",
-  "message": "인증코드가 맞지 않아요. (남은 횟수 3번)",
-  "details": [ { "field": "code", "reason": "MISMATCH", "remainingAttempts": 3 } ]
-}
-```
-
-에러: CODE_INVALID (400), CODE_EXPIRED (400), CODE_ATTEMPTS_EXCEEDED (400)
 
 ## GET /v1/auth/nicknames/availability?nickname=셔틀콕
 
@@ -87,52 +27,32 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 
 에러: INVALID_REQUEST (400). 2~12자가 아니거나 한글, 영문, 숫자, 밑줄(_)이 아닌 글자가 있을 때
 
-## GET /v1/terms
-
-응답 200
-
-```json
-[
-  { "termsCode": "SERVICE", "version": 1, "title": "서비스 이용약관", "required": true, "url": "https://..." },
-  { "termsCode": "PRIVACY", "version": 1, "title": "개인정보 수집·이용 동의", "required": true, "url": "https://..." }
-]
-```
-
 ## POST /v1/auth/signup
 
 요청
 
 ```json
 {
-  "verificationToken": "evt_8f2c1a9d",
-  "email": "ownuser@example.com",
   "password": "Own!2026pw",
-  "nickname": "셔틀콕",
-  "birthDate": "2008-03-15",
-  "gender": "FEMALE",
-  "agreements": [
-    { "termsCode": "SERVICE", "version": 1, "agreed": true },
-    { "termsCode": "PRIVACY", "version": 1, "agreed": true }
-  ]
+  "nickname": "셔틀콕"
 }
 ```
 
 응답 201: 로그인 응답과 같다. 가입하면 바로 로그인된다.
 
-- 모든 필드가 필수다 (PRD BR-14).
+- 닉네임과 비밀번호만 받는다. 둘 다 필수다 (PRD BR-14). 이메일, 인증코드, 생년월일, 성별, 약관 동의는 받지 않는다. 예전 앱이 보내는 agreements 같은 모르는 필드는 무시한다.
 - 비밀번호는 8~16자이고 영문, 숫자, 특수문자를 모두 넣어야 한다. 한글과 공백은 쓸 수 없다.
-- 생년월일 기준 만 14세 미만은 거부한다 (PRD BR-13).
 - 닉네임은 2~12자, 한글·영문·숫자·밑줄(_)만, 중복 불가. 영문 대소문자만 달라도 중복이다.
-- 성별·나이대 공개는 기본값 공개로 만든다 (PRD BR-16).
+- 성별·나이대 공개는 기본값 공개로 만든다 (PRD BR-16). 성별과 생년월일은 가입할 때 받지 않아서 비어 있다.
 
-에러: EMAIL_NOT_VERIFIED (400), EMAIL_ALREADY_REGISTERED (409), NICKNAME_DUPLICATED (409), PASSWORD_POLICY_VIOLATION (400), UNDER_AGE (400), REQUIRED_TERMS_NOT_AGREED (400), INVALID_REQUEST (400)
+에러: NICKNAME_DUPLICATED (409), PASSWORD_POLICY_VIOLATION (400), INVALID_REQUEST (400)
 
 ## POST /v1/auth/login
 
 요청
 
 ```json
-{ "email": "ownuser@example.com", "password": "Own!2026pw" }
+{ "nickname": "셔틀콕", "password": "Own!2026pw" }
 ```
 
 응답 200
@@ -153,7 +73,7 @@ MVP 이후: 비밀번호 재설정, 비밀번호 변경, 회원 탈퇴 (PRD 2.2)
 ```
 
 - onboardingCompleted: 관심 종목과 활동 지역을 설정했는지. false면 앱이 설정 화면으로 보낸다.
-- 이메일과 비밀번호 중 무엇이 틀렸는지 구분하지 않는다.
+- 닉네임과 비밀번호 중 무엇이 틀렸는지 구분하지 않는다. 닉네임은 영문 대소문자를 구분하지 않고 찾는다.
 - 로그인 실패 잠금은 없다 (PRD BR-14). 대신 같은 IP에서 1분에 30번까지 받고, 넘으면 RATE_LIMITED를 준다.
 - Access 토큰은 30분, Refresh 토큰은 14일 뒤 만료된다.
 

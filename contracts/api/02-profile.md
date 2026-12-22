@@ -27,7 +27,6 @@
 ```json
 {
   "userId": 7,
-  "email": "ownuser@example.com",
   "nickname": "셔틀콕",
   "profileImageUrl": null,
   "bio": "주말마다 칩니다",
@@ -46,7 +45,7 @@
 }
 ```
 
-- 본인에게는 이메일, 생년월일, 성별을 공개 설정과 상관없이 보여준다.
+- 본인에게는 생년월일, 성별을 공개 설정과 상관없이 보여준다. 가입할 때 받지 않아서 birthDate와 gender는 null일 수 있다.
 
 ## PATCH /v1/me/profile
 
