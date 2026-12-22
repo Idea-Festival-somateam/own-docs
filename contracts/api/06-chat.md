@@ -60,7 +60,7 @@
 - 최근 활동 순.
 - 모집이 취소된 모임의 방은 바로 닫히고 목록에서 빠진다. 메시지 원문은 서버에 30일 보관한 뒤 지운다 (PRD BR-21). 종료된 모임의 방은 readOnly가 true.
 - DIRECT 방의 blocked가 true면 차단으로 막힌 상태라 보낼 수 없다 (PRD BR-25). 방은 목록에 남고 이전 기록도 계속 볼 수 있다. 차단이 풀리면 다시 false가 된다.
-- DIRECT 방의 closed가 true면 한 사람이 나가서 닫힌 방이라 둘 다 보낼 수 없다. 새 메시지 요청이 수락되면 같은 방이 이전 기록과 함께 다시 열린다 (PRD BR-20).
+- DIRECT 방의 closed가 true면 상대가 나가서 닫힌 방이라 둘 다 보낼 수 없다. 이전 기록은 계속 볼 수 있다. 나간 사람의 목록에서는 방이 빠진다. 새 메시지 요청이 수락되면 같은 방이 이전 기록과 함께 다시 열린다 (PRD BR-20).
 
 ### GET /v1/chat/unread-count
 
@@ -144,7 +144,7 @@
 
 ### GET /v1/chat/message-requests/{requestId}
 
-응답 200: 요청 하나. { requestId, sender, receiver, content, status, roomId (수락됐을 때만), createdAt, expiresAt }
+응답 200: 요청 하나. { requestId, sender, receiver, content, status, roomId (수락됐을 때만 값이 있고, 그 밖에는 null), createdAt, expiresAt }
 
 - 보낸 사람과 받은 사람만 볼 수 있다.
 
@@ -162,7 +162,7 @@
 - 나가서 닫혔던 방이 있으면 같은 방을 이전 기록과 함께 다시 연다.
 - 보낸 사람에게 MESSAGE_REQUEST_ACCEPTED 알림과 request:accepted를 보낸다.
 
-에러: REQUEST_NOT_FOUND (404), REQUEST_NOT_PENDING (409, 이미 처리됐거나 만료됨), BLOCKED_USER (403)
+에러: REQUEST_NOT_FOUND (404), REQUEST_NOT_PENDING (409, 이미 처리됐거나 만료됨), BLOCKED_USER (403), USER_NOT_FOUND (404, 보낸 사람이 탈퇴함)
 
 ### POST /v1/chat/message-requests/{requestId}/reject
 
@@ -187,6 +187,7 @@
 
 - 1:1 방만 나갈 수 있다. 단체 채팅방은 참가 취소로만 나간다.
 - 한 사람이 나가면 방이 닫히고 둘 다 보낼 수 없다. 상대에게 direct:closed를 보낸다. 다시 대화하려면 새로 요청한다 (PRD BR-20).
+- 나간 사람의 채팅방 목록에서는 방이 빠진다. 남은 사람의 목록에는 closed가 true로 남고 이전 기록을 볼 수 있다.
 
 에러: ROOM_NOT_FOUND (404), NOT_ROOM_MEMBER (403), NOT_DIRECT_ROOM (400)
 
