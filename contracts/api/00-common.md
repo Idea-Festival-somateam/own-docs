@@ -145,8 +145,6 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 | AI 요청 메시지 길이 | 500자 |
 | 채팅 메시지 길이 | 1000자 |
 | 프로필 사진 | jpg·png, 5MB 이하. Spring이 받아 AWS S3에 저장 |
-| 이메일 인증 후 가입 유효 시간 | 30분 |
-| 인증코드 발송 제한 | 같은 이메일로 1시간에 5번. 넘으면 RATE_LIMITED |
 | 로그인 요청 제한 | 같은 IP에서 1분에 30번. 넘으면 RATE_LIMITED |
 | 사진 올리기 제한 | 사용자당 하루 30번. 프로필·모집글 사진 합산, 한국 시간 자정에 다시 셈. 넘으면 RATE_LIMITED |
 | 사진 위치 정보 | 촬영 위치(EXIF GPS)와 XMP는 서버가 지우고 저장. 회전 정보는 남김 |

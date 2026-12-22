@@ -32,17 +32,9 @@
 
 | 코드 | HTTP | 언제 | 안내 문구 |
 | --- | --- | --- | --- |
-| EMAIL_ALREADY_REGISTERED | 409 | 이미 가입된 이메일 | 이미 가입된 이메일이에요. |
-| CODE_RESEND_TOO_SOON | 429 | 1분 안에 재발송 | 1분 뒤에 다시 받을 수 있어요. |
-| CODE_INVALID | 400 | 인증코드 불일치 | 인증코드가 맞지 않아요. (남은 횟수 n번) |
-| CODE_EXPIRED | 400 | 5분 지남 | 인증코드가 만료됐어요. 새 코드를 받아 주세요. |
-| CODE_ATTEMPTS_EXCEEDED | 400 | 5번 틀림 | 5번 틀려서 새 코드를 받아야 해요. |
-| EMAIL_NOT_VERIFIED | 400 | 인증 없이 가입 시도 | 이메일 인증을 먼저 해 주세요. |
 | NICKNAME_DUPLICATED | 409 | 닉네임 중복 | 이미 쓰고 있는 닉네임이에요. |
 | PASSWORD_POLICY_VIOLATION | 400 | 비밀번호 규칙 위반 | 비밀번호는 8~16자로 영문, 숫자, 특수문자를 모두 넣어 주세요. |
-| UNDER_AGE | 400 | 만 14세 미만 | 만 14세 이상만 가입할 수 있어요. |
-| REQUIRED_TERMS_NOT_AGREED | 400 | 필수 약관 미동의 | 필수 약관에 동의해 주세요. |
-| LOGIN_FAILED | 401 | 이메일·비밀번호 불일치 | 이메일 또는 비밀번호가 맞지 않아요. |
+| LOGIN_FAILED | 401 | 닉네임·비밀번호 불일치 | 닉네임 또는 비밀번호가 맞지 않아요. |
 | REFRESH_TOKEN_INVALID | 401 | 잘못되거나 로그아웃된 Refresh 토큰 | 다시 로그인해 주세요. |
 | REFRESH_TOKEN_EXPIRED | 401 | Refresh 토큰 만료 | 다시 로그인해 주세요. |
 
