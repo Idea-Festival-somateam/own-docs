@@ -80,7 +80,7 @@
 ```
 
 - jpg·png, 5MB 이하. Spring이 받아 AWS S3에 저장하고 주소를 돌려준다.
-- 사진의 촬영 위치(EXIF GPS)와 XMP 정보는 지우고 저장한다. 회전 정보(EXIF Orientation)와 픽셀은 그대로다. 앱이 따로 지우지 않아도 된다.
+- 사진의 촬영 위치(EXIF GPS), XMP, IPTC(편집 앱이 적는 장소·저작권 정보), EXIF 밖의 카메라 전용 정보는 지우고 저장한다. 회전 정보(EXIF Orientation), 색 프로필, 픽셀은 그대로다. 앱이 따로 지우지 않아도 된다.
 - 사진 올리기는 사용자당 하루 30번까지다. 모집글 사진(POST /v1/posts/images), 클럽 사진(POST /v1/clubs/images)과 합쳐서 세고, 한국 시간 자정에 다시 센다. 넘으면 RATE_LIMITED를 준다. 형식·크기에서 걸린 요청은 세지 않는다.
 - file이 없거나 빈 파일이면 INVALID_REQUEST.
 
