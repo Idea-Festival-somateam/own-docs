@@ -66,7 +66,7 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 
 | 이름 | 값 |
 | --- | --- |
-| Region | DONG_GU (동구), SEO_GU (서구), NAM_GU (남구), BUK_GU (북구), GWANGSAN_GU (광산구) |
+| Region | 시·군·구 행정 코드 5자리 문자열. 예: "11680" (서울 강남구), "11650" (서울 서초구), "12300" (광주 북구), "12330" (광주 광산구), "41281" (경기 고양시 덕양구). 전국 256개, 목록은 GET /v1/regions. 없는 코드는 400 INVALID_REQUEST (PRD BR-17) |
 | Sport | BADMINTON (배드민턴), SOCCER (축구), FUTSAL (풋살), BASKETBALL (농구), BASEBALL (야구), VOLLEYBALL (배구), TABLE_TENNIS (탁구), TENNIS (테니스), BOWLING (볼링), RUNNING (러닝), CYCLING (자전거), HIKING (등산), FITNESS (헬스), SWIMMING (수영), CLIMBING (클라이밍), OTHER (기타) (PRD BR-18) |
 | Level | ENTRY (입문), BEGINNER (초급), INTERMEDIATE (중급), ADVANCED (고급) |
 | Gender | MALE (남성), FEMALE (여성) |
@@ -81,6 +81,14 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | ClubJoinType | INSTANT (바로 가입), APPROVAL (승인 후 가입) (PRD v2 BR-36) |
 | ClubJoinRequestStatus | PENDING (대기), APPROVED (승인), REJECTED (거절), EXPIRED (만료), CANCELLED (신청한 사람이 취소) |
 
+### Region
+
+- 서비스 지역은 전국이다. 기준 데이터는 행정안전부 행정동 경계 2026-10-01 기준이다. 시·도 16개, 시·군·구 256개, 읍·면·동 3,559개다.
+- 모집글 region, 활동 지역(regions), 클럽 region, 목록 검색의 region 필터가 모두 이 값을 쓴다.
+- JSON에서는 숫자가 아니라 문자열로 주고받는다 (예: "12300").
+- 시·도 → 시·군·구 → 읍·면·동으로 고르는 화면은 2. 프로필의 '지역 3단계' API를 쓴다. 시·군·구 code가 Region 값과 같다.
+- 2026-12-23에 enum에서 행정 코드로 바뀌었다. 옛 값은 이렇게 바뀐다: DONG_GU → "12210", SEO_GU → "12240", NAM_GU → "12270", BUK_GU → "12300", GWANGSAN_GU → "12330".
+
 ## 공통 객체
 
 ### PostSummary (목록·카드용)
@@ -91,7 +99,7 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
   "title": "주말 배드민턴 초보 모임",
   "sport": "BADMINTON",
   "sportOther": null,
-  "region": "BUK_GU",
+  "region": "12300",
   "place": "운암동 국민체육센터",
   "startAt": "2026-12-13T14:00:00+09:00",
   "endAt": "2026-12-13T16:00:00+09:00",
@@ -128,7 +136,7 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
   "nickname": "셔틀콕",
   "profileImageUrl": null,
   "bio": "주말마다 칩니다",
-  "regions": ["BUK_GU"],
+  "regions": ["12300"],
   "sports": [ { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" } ],
   "gender": "FEMALE",
   "ageGroup": 10,
@@ -143,7 +151,7 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 
 ## 정한 세부 값
 
-2026-12-02, 12-17, 12-19에 팀과 정한 세부 값이다. 바뀌면 이 표와 해당 페이지를 같이 고친다.
+2026-12-02, 12-17, 12-19, 12-23에 팀과 정한 세부 값이다. 바뀌면 이 표와 해당 페이지를 같이 고친다.
 
 | 항목 | 정한 값 |
 | --- | --- |
@@ -177,6 +185,7 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 | 모집글 사진 | 최대 3장, 장당 jpg·png 5MB 이하. 프로필 사진과 같이 Spring을 거쳐 S3에 저장 |
 | 기타 종목 이름 길이 | 2~20자 |
 | 공개 설정 처음 값 | 성별, 나이대, 활동 지역 모두 공개 |
+| 활동 지역 개수 | 시·군·구 최대 5개 |
 | 클럽 이름 | 2~20자. 한글, 영문, 숫자, 밑줄(_), 띄어쓰기만. 영문 대소문자나 띄어쓰기만 다르면 중복으로 본다 |
 | 클럽 소개·사진 | 소개 150자, 사진 1장 (프로필 사진과 같은 형식·크기). 둘 다 선택 |
 | 클럽 정원 | 클럽장 포함 2~100명 |

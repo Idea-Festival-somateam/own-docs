@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `api/00-common.md` | 서버 주소, 공통 규칙, 페이지네이션, 권한 표기, 공통 값(enum), 공통 객체, 정한 세부 값 | 세 레포 모두 |
 | `api/01-auth.md` | 회원·인증 REST, 토큰 | 앱 ↔ Spring |
-| `api/02-profile.md` | 프로필, 팔로우, 주최 모임 REST | 앱 ↔ Spring |
+| `api/02-profile.md` | 프로필, 팔로우, 주최 모임, 종목·지역 목록(지역 3단계 포함) REST | 앱 ↔ Spring |
 | `api/03-posts.md` | 모집글, 참가, 모집글 사진 REST | 앱 ↔ Spring |
 | `api/04-recommendation-ai.md` | 조건 추천, AI 챗봇 REST | 앱 ↔ Spring |
 | `api/05-mypage-notification.md` | 마이페이지, 알림, 알림 설정, 차단 REST | 앱 ↔ Spring |

@@ -27,7 +27,7 @@
 | 이름 | 설명 |
 | --- | --- |
 | q | 검색어 (제목, 종목 이름) |
-| region | Region. 여러 개는 쉼표로 (BUK_GU,GWANGSAN_GU) |
+| region | Region (시·군·구 코드). 여러 개는 쉼표로 (12300,12330). 없는 코드가 있으면 INVALID_REQUEST |
 | sport | Sport. 여러 개는 쉼표로 |
 | dateFrom, dateTo | 2026-12-13 형식, 둘 다 포함. 그 기간에 시작하는 모임. 하루만 보려면 둘을 같게 보낸다. 오늘·이번 주·주말은 앱이 날짜 범위로 바꿔 보낸다 |
 | timeSlot | TimeSlot. 여러 개는 쉼표로 |
@@ -46,7 +46,7 @@
       "title": "주말 배드민턴 초보 모임",
       "sport": "BADMINTON",
       "sportOther": null,
-      "region": "BUK_GU",
+      "region": "12300",
       "place": "운암동 국민체육센터",
       "startAt": "2026-12-13T14:00:00+09:00",
       "endAt": "2026-12-13T16:00:00+09:00",
@@ -121,7 +121,7 @@
   "title": "주말 배드민턴 초보 모임",
   "sport": "BADMINTON",
   "sportOther": null,
-  "region": "BUK_GU",
+  "region": "12300",
   "place": "운암동 국민체육센터",
   "startAt": "2026-12-13T14:00:00+09:00",
   "endAt": "2026-12-13T16:00:00+09:00",
@@ -138,6 +138,7 @@
 - startAt은 현재 이후, 30일 이내. endAt은 startAt보다 뒤 (PRD BR-03).
 - deadlineAt은 startAt 이하. null이면 startAt에 마감된다 (PRD BR-04). 응답의 deadlineCustom이 false가 된다.
 - capacity는 작성자 포함 2~50 (PRD BR-01).
+- region은 Region(시·군·구 코드) 하나다 (PRD BR-17). 없는 코드면 INVALID_REQUEST.
 - sport가 OTHER면 sportOther가 필수다. sportOther는 2~20자 (PRD BR-18).
 - conditions: 각 값은 null이면 조건 없음. levelMin ≤ levelMax, ageMin ≤ ageMax. 한쪽만 보내도 된다 (예: ageMin만 = 그 나이 이상). 나이는 모임 날짜 기준 만 나이로 판단한다.
 - 제목 40자, 설명 1000자 이하.
@@ -189,7 +190,7 @@
   "startAt": "2026-12-14T14:00:00+09:00",
   "endAt": "2026-12-14T16:00:00+09:00",
   "deadlineAt": "2026-12-14T12:00:00+09:00",
-  "region": "BUK_GU",
+  "region": "12300",
   "place": "운암동 국민체육센터",
   "reopen": null
 }
@@ -205,11 +206,12 @@
 
 - 모임이 종료되기 전까지 바꿀 수 있다 (PRD BR-05).
 - startAt을 바꿀 때만 '현재 이후, 30일 이내'를 검사한다.
+- region은 Region(시·군·구 코드) 하나다. 없는 코드면 INVALID_REQUEST.
 - 마감 시간이 지나 닫힌 글 (CLOSED + DEADLINE)이 새 마감 시간으로 다시 미래가 되고 자리가 남으면 reopen (true/false)이 필요하다. 안 보내면 REOPEN_DECISION_REQUIRED를 주고, 앱은 작성자에게 재모집할지 물어본 뒤 다시 보낸다.
 - 새 마감 시간이 이미 지났으면 CLOSED (DEADLINE)가 된다.
 - 확정 참가자에게 SCHEDULE_CHANGED 알림을 보낸다.
 
-에러: NOT_POST_AUTHOR (403), POST_NOT_EDITABLE (409), INVALID_SCHEDULE (400), REOPEN_DECISION_REQUIRED (409)
+에러: NOT_POST_AUTHOR (403), POST_NOT_EDITABLE (409), INVALID_SCHEDULE (400), REOPEN_DECISION_REQUIRED (409), INVALID_REQUEST (400)
 
 ## DELETE /v1/posts/{postId}
 

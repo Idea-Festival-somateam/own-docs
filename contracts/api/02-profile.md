@@ -16,7 +16,10 @@
 | GET | /v1/users/{userId}/followings | 회원 | 팔로잉 목록 |
 | GET | /v1/users/{userId}/hosted-posts | 공개 | 그 사람이 주최한 모임 |
 | GET | /v1/sports | 공개 | 운동 종목 목록 |
-| GET | /v1/regions | 공개 | 활동 지역 목록 |
+| GET | /v1/regions | 공개 | 시·군·구 전체 목록 (평평한 목록) |
+| GET | /v1/regions/sido | 공개 | 지역 3단계: 시·도 목록 |
+| GET | /v1/regions/sigungu | 공개 | 지역 3단계: 시·도의 시·군·구 목록 |
+| GET | /v1/regions/dong | 공개 | 지역 3단계: 시·군·구의 읍·면·동 목록 |
 
 ---
 
@@ -34,7 +37,7 @@
   "birthDate": "2008-03-15",
   "gender": "FEMALE",
   "visibility": { "genderPublic": true, "agePublic": true, "regionPublic": true },
-  "regions": ["BUK_GU", "GWANGSAN_GU"],
+  "regions": ["12300", "12330"],
   "sports": [
     { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" },
     { "sport": "OTHER", "sportOther": "클라이밍", "level": "ENTRY" }
@@ -89,7 +92,7 @@
 
 ```json
 {
-  "regions": ["BUK_GU", "GWANGSAN_GU"],
+  "regions": ["12300", "12330"],
   "sports": [
     { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" },
     { "sport": "OTHER", "sportOther": "클라이밍", "level": "ENTRY" }
@@ -100,7 +103,8 @@
 
 응답 200: GET /v1/me 와 같다.
 
-- 활동 지역은 광주 5개 구 중 여러 개 (PRD BR-17).
+- regions는 Region(시·군·구 코드) 배열이고 최대 5개다 (PRD BR-17). 지역 3단계 API나 GET /v1/regions에서 받은 시·군·구 code를 그대로 보낸다.
+- 없는 코드를 넣거나 5개를 넘으면 INVALID_REQUEST.
 - 관심 종목마다 운동 수준을 하나씩 정한다. 같은 종목을 두 번 넣을 수 없다 (PRD BR-19).
 - sport가 OTHER면 sportOther가 필수다. sportOther는 2~20자 (PRD BR-18).
 - 선호 시간은 평일·주말과 시간대를 묶은 조합(PreferredTime 8가지) 중 여러 개를 고른다 (PRD BR-19a).
@@ -133,7 +137,7 @@
   "nickname": "셔틀콕",
   "profileImageUrl": null,
   "bio": "주말마다 칩니다",
-  "regions": ["BUK_GU"],
+  "regions": ["12300"],
   "sports": [ { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" } ],
   "gender": null,
   "ageGroup": 10,
@@ -242,10 +246,84 @@
 
 ```json
 [
-  { "code": "DONG_GU", "name": "동구" },
-  { "code": "SEO_GU", "name": "서구" },
-  { "code": "NAM_GU", "name": "남구" },
-  { "code": "BUK_GU", "name": "북구" },
-  { "code": "GWANGSAN_GU", "name": "광산구" }
+  { "code": "11650", "name": "서울 서초구" },
+  { "code": "11680", "name": "서울 강남구" },
+  { "code": "12300", "name": "광주 북구" },
+  { "code": "12330", "name": "광주 광산구" },
+  { "code": "41281", "name": "경기 고양시 덕양구" }
 ]
 ```
+
+(전국 256개 중 일부)
+
+- 전국 시·군·구 256개를 준다 (PRD BR-17). 형식 [{code, name}]는 전과 같다.
+- code는 Region 값(시·군·구 행정 코드 5자리)이다.
+- name은 '시·도 줄임말 + 시·군·구'다. 예: 서울 강남구, 광주 북구, 전남 목포시, 경기 고양시 덕양구.
+  - 세종은 시·군·구가 하나라서 '세종'만 쓴다.
+  - 전남광주통합특별시(시·도 코드 12) 안에서 옛 광주 5개 구는 '광주', 나머지 시·군은 '전남'으로 줄인다.
+- 순서는 시·도 순서, 그 안에서 시·군·구 순서다.
+
+## 지역 3단계 (GET /v1/regions/sido, /sigungu, /dong)
+
+화면에서 시·도 → 시·군·구 → 읍·면·동을 차례로 고를 때 쓴다 (PRD BR-17). 셋 다 공개이고, 항목 형식이 같다.
+
+| 필드 | 설명 |
+| --- | --- |
+| code | 그 단계의 코드. 시·도 2자리, 시·군·구 5자리, 읍·면·동 10자리 |
+| name | 화면에 보이는 이름 |
+| parentCode | 바로 위 단계의 code. 시·도는 null |
+| level | SIDO, SIGUNGU, DONG |
+
+- 기준 데이터는 행정안전부 행정동 경계 2026-10-01 기준이다. 시·도 16개, 시·군·구 256개, 읍·면·동 3,559개다.
+- 시·군·구 code는 GET /v1/regions의 code, Region 값과 같다. 모집글 region, 활동 지역(regions), 클럽 region에는 이 code를 그대로 보낸다.
+- 읍·면·동 code는 행정동 코드 10자리다. 읍·면·동 코드를 받는 쓰기 API는 없다. 화면에서 고르는 용도이고, 저장은 시·군·구 코드로 한다.
+- 시·군·구 name에는 시·도 이름이 붙지 않는다 (예: 강남구). GET /v1/regions의 name(예: 서울 강남구)과 다르다.
+
+### GET /v1/regions/sido
+
+응답 200
+
+```json
+[
+  { "code": "11", "name": "서울특별시", "parentCode": null, "level": "SIDO" },
+  { "code": "12", "name": "전남광주통합특별시", "parentCode": null, "level": "SIDO" }
+]
+```
+
+(16개 중 일부)
+
+- 16개 시·도를 준다. 2026년 광주·전남 통합으로 17개가 아니라 16개다.
+
+### GET /v1/regions/sigungu?parentCode=11
+
+응답 200
+
+```json
+[
+  { "code": "11650", "name": "서초구", "parentCode": "11", "level": "SIGUNGU" },
+  { "code": "11680", "name": "강남구", "parentCode": "11", "level": "SIGUNGU" }
+]
+```
+
+(일부)
+
+- parentCode는 시·도 code다. 없거나, 비었거나, 없는 코드면 INVALID_REQUEST.
+- name 안에 띄어쓰기가 있을 수 있다. 예: parentCode=41의 { "code": "41281", "name": "고양시 덕양구", "parentCode": "41", "level": "SIGUNGU" }.
+
+에러: INVALID_REQUEST (400)
+
+### GET /v1/regions/dong?parentCode=11680
+
+응답 200
+
+```json
+[
+  { "code": "1168051000", "name": "신사동", "parentCode": "11680", "level": "DONG" }
+]
+```
+
+(일부)
+
+- parentCode는 시·군·구 code다. 없거나, 비었거나, 없는 코드면 INVALID_REQUEST.
+
+에러: INVALID_REQUEST (400)

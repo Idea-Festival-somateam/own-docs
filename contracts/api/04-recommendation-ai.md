@@ -21,7 +21,7 @@
 {
   "content": [
     {
-      "post": { "postId": 42, "title": "주말 배드민턴 초보 모임", "sport": "BADMINTON", "region": "BUK_GU", "startAt": "2026-12-13T14:00:00+09:00", "capacity": 6, "confirmedCount": 3, "status": "OPEN" },
+      "post": { "postId": 42, "title": "주말 배드민턴 초보 모임", "sport": "BADMINTON", "region": "12300", "startAt": "2026-12-13T14:00:00+09:00", "capacity": 6, "confirmedCount": 3, "status": "OPEN" },
       "score": 2,
       "matched": { "level": true, "dayType": true, "timeSlot": false }
     }

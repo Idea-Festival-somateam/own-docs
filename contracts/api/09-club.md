@@ -45,7 +45,7 @@
   "name": "북구 셔틀콕",
   "sport": "BADMINTON",
   "sportOther": null,
-  "region": "BUK_GU",
+  "region": "12300",
   "imageUrl": null,
   "memberCount": 12,
   "capacity": 30,
@@ -89,7 +89,7 @@ ClubSummary 필드 전부 + 아래 필드
 | 이름 | 설명 |
 | --- | --- |
 | q | 클럽 이름에 들어 있는 말. 영문 대소문자는 구분하지 않는다 |
-| region | Region. 여러 개는 쉼표로 |
+| region | Region (시·군·구 코드). 여러 개는 쉼표로 (12300,12330). 없는 코드가 있으면 INVALID_REQUEST |
 | sport | Sport. 여러 개는 쉼표로 |
 | page, size | 페이지 번호 방식 |
 
@@ -159,7 +159,7 @@ ClubSummary 필드 전부 + 아래 필드
   "name": "북구 셔틀콕",
   "sport": "BADMINTON",
   "sportOther": null,
-  "region": "BUK_GU",
+  "region": "12300",
   "description": "주말마다 칩니다. 초보도 환영해요.",
   "imageUrl": null,
   "capacity": 30,
@@ -172,7 +172,7 @@ ClubSummary 필드 전부 + 아래 필드
 - 회원이면 누구나, 개수 제한 없이 만든다. 만든 사람이 클럽장이 된다 (PRD v2 BR-35).
 - name: 2~20자. 한글, 영문, 숫자, 밑줄(_), 띄어쓰기. 앞뒤 띄어쓰기는 지우고 저장한다. 영문 대소문자나 띄어쓰기만 다르면 같은 이름으로 본다 (PRD v2 BR-34).
 - sport: 하나만. OTHER면 sportOther(2~20자)가 필수다. 만든 뒤에는 바꿀 수 없다 (PRD v2 BR-31).
-- region: 필수, 하나 (PRD v2 BR-32).
+- region: 필수, Region(시·군·구 코드) 하나 (PRD v2 BR-32). 없는 코드면 INVALID_REQUEST.
 - description: 선택, 150자 이하. 자기소개와 같은 방법으로 센다.
 - imageUrl: 선택. 본인이 POST /v1/clubs/images로 올리고 받은 주소만 된다. 아니면 INVALID_REQUEST.
 - capacity: 클럽장 포함 2~100 (PRD v2 BR-33).
