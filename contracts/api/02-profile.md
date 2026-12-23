@@ -43,6 +43,18 @@
     { "sport": "OTHER", "sportOther": "클라이밍", "level": "ENTRY" }
   ],
   "preferredTimes": ["WEEKEND_AFTERNOON", "WEEKDAY_EVENING"],
+  "attendance": { "recordCount": 15, "attendedCount": 12, "lateCount": 2, "rate": 80 },
+  "sportRecords": [
+    {
+      "sport": "BADMINTON",
+      "sportOther": null,
+      "ownLevel": "INTERMEDIATE",
+      "ratedGameCount": 4,
+      "performanceAverage": 4.3,
+      "levelComparison": { "higher": 9, "same": 5, "lower": 1 },
+      "mvpCount": 2
+    }
+  ],
   "followerCount": 8,
   "followingCount": 3,
   "onboardingCompleted": true
@@ -50,6 +62,7 @@
 ```
 
 - 본인에게는 이메일, 생년월일, 성별을 공개 설정과 상관없이 보여준다.
+- attendance와 sportRecords는 상위 페이지의 '경기 기록'이다. 다른 사람에게 보이는 값과 같다.
 
 ## PATCH /v1/me/profile
 
@@ -141,6 +154,18 @@
   "sports": [ { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" } ],
   "gender": null,
   "ageGroup": 10,
+  "attendance": { "recordCount": 3, "attendedCount": null, "lateCount": null, "rate": null },
+  "sportRecords": [
+    {
+      "sport": "BADMINTON",
+      "sportOther": null,
+      "ownLevel": "BEGINNER",
+      "ratedGameCount": 2,
+      "performanceAverage": null,
+      "levelComparison": null,
+      "mvpCount": 1
+    }
+  ],
   "followerCount": 8,
   "followingCount": 3,
   "isFollowing": true
@@ -149,6 +174,7 @@
 
 - gender, ageGroup, regions는 본인이 비공개로 하면 null (PRD BR-16). ageGroup은 10살 단위 (10 = 10대).
 - followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27). 로그인하지 않았거나 본인 프로필이면 isFollowing은 false.
+- attendance와 sportRecords는 상위 페이지의 '경기 기록'이다. 위 예시는 기록이 아직 모자라 '기록 모으는 중'인 사람이다.
 - 이메일, 생년월일은 절대 주지 않는다.
 
 에러: USER_NOT_FOUND (404, 탈퇴한 사용자 포함)

@@ -28,7 +28,7 @@
 - joinScope가 MEMBERS_ONLY면 그 클럽 멤버만 참가할 수 있다. 연합 클럽 멤버는 연합 기능이 생길 때 더한다 (PRD v2 BR-30, BR-51).
 - MEMBERS_ONLY 글도 목록, 검색, 상세는 누구에게나 보인다. 조건 추천과 AI 챗봇 후보에서는 참가할 수 없는 사람에게 빠진다.
 - 강퇴된 사람은 그 클럽의 모집글에 참가할 수 없다. ANYONE 글도 같다. 강퇴 목록에서 풀리면 다시 신청할 수 있다 (PRD v2 BR-46).
-- 출석, 활약 평가, 출석률 조건은 따로 정한다.
+- 끝난 뒤의 출석, 활약 평가, MVP, 댓글은 10. 출석·활약 평가에 있다. 클럽 모집글에만 남긴다.
 
 ### 글 관리자
 
@@ -82,7 +82,7 @@
       "confirmedCount": 3,
       "status": "OPEN",
       "closedReason": null,
-      "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
+      "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null, "levelBasis": "SELF", "attendanceRateMin": null },
       "thumbnailUrl": null,
       "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null },
       "club": null,
@@ -159,7 +159,7 @@
   "endAt": "2026-12-13T16:00:00+09:00",
   "deadlineAt": null,
   "capacity": 6,
-  "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
+  "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null, "levelBasis": "SELF", "attendanceRateMin": null },
   "imageUrls": ["https://{s3-host}/post/7_1734400000.jpg"],
   "description": "라켓 빌려드려요.",
   "clubId": null,
@@ -175,6 +175,8 @@
 - region은 Region(시·군·구 코드) 하나다 (PRD BR-17). 없는 코드면 INVALID_REQUEST.
 - sport가 OTHER면 sportOther가 필수다. sportOther는 2~20자 (PRD BR-18).
 - conditions: 각 값은 null이면 조건 없음. levelMin ≤ levelMax, ageMin ≤ ageMax. 한쪽만 보내도 된다 (예: ageMin만 = 그 나이 이상). 나이는 모임 날짜 기준 만 나이로 판단한다.
+  - levelBasis: 수준 조건을 비교할 기준 (LevelBasis). 보내지 않거나 null이면 SELF다. 기타 종목에는 OWN 등급이 없어서 OWN_LEVEL을 보내면 INVALID_CONDITION (PRD v2 BR-102, BR-106).
+  - attendanceRateMin: 50, 70, 90 중 하나. null이면 조건 없음. 다른 값이면 INVALID_CONDITION (PRD v2 BR-69). 개인 모집글과 클럽 모집글 모두 걸 수 있다.
 - 제목 40자, 설명 1000자 이하.
 - imageUrls는 선택, 최대 3개. 먼저 POST /v1/posts/images로 올리고 받은 주소를 넣는다.
 - 저장되면 post.created 이벤트가 나가고 Nest가 단체 채팅방을 만든다 (PRD BR-21).
@@ -320,6 +322,10 @@
 }
 ```
 
+- field는 level, gender, age, attendanceRate 중 하나다. 이 순서로 확인하고 처음 어긋난 것 하나를 준다.
+- levelBasis가 OWN_LEVEL이면 신청자의 그 종목 OWN 등급으로 비교한다. 본인 수준을 정하지 않았으면 똑같이 LEVEL_NOT_SET이다 (PRD v2 BR-106).
+- 출석률이 아직 표시되지 않는 사람(기록 5번 미만)은 attendanceRateMin을 통과한다 (PRD v2 BR-69). 모자라면 field는 attendanceRate, reason은 OUT_OF_RANGE다.
+
 에러: POST_NOT_FOUND (404), POST_NOT_OPEN (409), DEADLINE_PASSED (409), OWN_POST (409), CONDITION_NOT_MET (403), LEVEL_NOT_SET (409, 앱은 그 종목 수준을 입력받아 저장한 뒤 다시 신청), CAPACITY_FULL (409), BLOCKED_USER (403, 작성자와 차단 관계), CLUB_KICKED (403, 강퇴된 클럽의 글), CLUB_MEMBERS_ONLY (403, 멤버만 글인데 멤버가 아님)
 
 ## DELETE /v1/posts/{postId}/participations/me
@@ -353,3 +359,4 @@
 ```
 
 - 작성자와 확정 참가자만, 최소 정보만 준다 (PRD FR-JOIN-06).
+- 모집글 작성자가 부르면 항목마다 attendance가 더 있다. 형식은 상위 페이지의 '경기 기록'과 같다 (PRD v2 BR-67). 다른 사람이 부르면 null이다.

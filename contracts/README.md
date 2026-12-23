@@ -13,5 +13,6 @@
 | `api/06-chat.md` | 채팅 REST, 메시지 요청, Socket.IO 이벤트 | 앱 ↔ Nest |
 | `api/07-server-to-server.md` | Redis 이벤트 (Spring → Nest), Spring 내부 API (Nest → Spring) | Spring ↔ Nest |
 | `api/09-club.md` | 클럽 만들기, 찾기, 가입, 멤버와 역할 REST. `PRD-v2-club.md`(팀 합의 전 초안) 기준 | 앱 ↔ Spring |
+| `api/10-game-record.md` | 클럽 모집글의 출석, 대리인, 활약 평가, MVP, 댓글, 경기 결과 REST. `PRD-v2-club.md`(팀 합의 전 초안) 기준 | 앱 ↔ Spring |
 | `jwt.md` | JWT 서명(RS256)·클레임·키, 검증과 실패 응답, Refresh 회전·재사용 감지, 로그아웃 | Spring ↔ Nest |
 | `api/08-error-codes.md` | 에러 응답 형식과 코드 목록 | 세 레포 모두 |

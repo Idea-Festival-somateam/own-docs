@@ -80,6 +80,9 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | RoomType | GROUP (모임 채팅), CLUB (클럽 채팅), DIRECT (1:1) |
 | ClubRole | LEADER (클럽장), STAFF (운영진), MEMBER (멤버) (PRD v2 BR-40) |
 | ClubJoinType | INSTANT (바로 가입), APPROVAL (승인 후 가입) (PRD v2 BR-36) |
+| AttendanceStatus | PRESENT (출석), LATE (지각), EXCUSED (연락 후 불참), NO_SHOW (노쇼) (PRD v2 BR-57) |
+| LevelComparison | HIGHER (높음), SAME (맞음), LOWER (낮음). 상대의 OWN 등급과 비교한 실제 실력 (PRD v2 BR-58) |
+| LevelBasis | SELF (본인이 정한 수준), OWN_LEVEL (OWN 등급). 모집글 수준 조건의 기준 (PRD v2 BR-106) |
 | ClubJoinRequestStatus | PENDING (대기), APPROVED (승인), REJECTED (거절), EXPIRED (만료), CANCELLED (신청한 사람이 취소) |
 
 ### Region
@@ -111,7 +114,7 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
   "confirmedCount": 3,
   "status": "OPEN",
   "closedReason": null,
-  "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
+  "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null, "levelBasis": "SELF", "attendanceRateMin": null },
   "thumbnailUrl": null,
   "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null },
   "club": null,
@@ -122,6 +125,8 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 - confirmedCount는 작성자를 포함한다 (PRD BR-01).
 - deadlineAt은 실제 마감 시간이다. 작성자가 비웠으면 startAt과 같고 deadlineCustom이 false다 (PRD BR-04).
 - conditions의 값이 null이면 그 조건은 없다.
+  - levelBasis는 수준 조건(levelMin, levelMax)을 무엇과 비교하는지다. 수준 조건이 없으면 뜻이 없고 SELF다.
+  - attendanceRateMin은 50, 70, 90 중 하나이거나 null이다. 출석률이 그 값 이상이어야 한다 (PRD v2 BR-69).
 - thumbnailUrl은 모집글의 첫 번째 사진이다. 사진이 없으면 null.
 - club은 클럽 모집글이면 { "clubId": 15, "name": "북구 셔틀콕" }, 개인 모집글이면 null이다 (PRD v2 BR-29). 클럽이 해체됐으면 null이다.
 - joinScope는 클럽 모집글이면 JoinScope, 개인 모집글이면 null이다. 클럽이 해체돼도 값은 남는다. 앱은 joinScope가 null인지로 클럽 모집글인지 구분한다.
@@ -146,6 +151,18 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
   "sports": [ { "sport": "BADMINTON", "sportOther": null, "level": "BEGINNER" } ],
   "gender": "FEMALE",
   "ageGroup": 10,
+  "attendance": { "recordCount": 15, "attendedCount": 12, "lateCount": 2, "rate": 80 },
+  "sportRecords": [
+    {
+      "sport": "BADMINTON",
+      "sportOther": null,
+      "ownLevel": "INTERMEDIATE",
+      "ratedGameCount": 4,
+      "performanceAverage": 4.3,
+      "levelComparison": { "higher": 9, "same": 5, "lower": 1 },
+      "mvpCount": 2
+    }
+  ],
   "followerCount": 8,
   "followingCount": 3,
   "isFollowing": false
@@ -153,7 +170,30 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 ```
 
 - gender, ageGroup, regions는 본인이 비공개로 하면 null (PRD BR-16). ageGroup은 10살 단위 (10 = 10대).
+- attendance와 sportRecords는 공개 설정과 상관없이 누구나 본다 (PRD v2 BR-67, BR-70, BR-107). 형식은 아래 '경기 기록'이다.
 - followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27).
+
+### 경기 기록 (출석률, 활약도, OWN 등급)
+
+프로필(UserPublic, GET /v1/me)에 들어간다. 클럽 모집글의 기록만 센다.
+
+attendance
+
+- 최근 20번의 기록으로 계산한다. 연락 후 불참(EXCUSED)은 빼고 센다 (PRD v2 BR-65, BR-66).
+- recordCount: 센 기록 수 (0~20).
+- recordCount가 5보다 작으면 attendedCount, lateCount, rate가 null이다. 앱은 '기록 모으는 중'으로 보여준다 (PRD v2 BR-68).
+- attendedCount: 출석과 지각을 합친 수. lateCount: 그중 지각한 수.
+- rate: 출석률(%). 소수점 아래를 버린 정수다. 참가 조건도 이 값으로 본다.
+
+sportRecords
+
+- 관심 종목과, 평가나 MVP 기록이 있는 종목을 준다. 기타(OTHER)는 sportOther마다 따로 센다. 없으면 빈 배열이다.
+- ownLevel: OWN 등급 (Level). 기타 종목이거나 본인 수준을 정한 적이 없으면 null (PRD v2 BR-102, BR-103). 본인이 정한 수준은 sports의 level이다.
+- ratedGameCount: 활약도나 수준 비교를 한 번이라도 받은 경기 수. 평가 기한이 끝난 경기만 센다.
+- ratedGameCount가 3보다 작으면 performanceAverage와 levelComparison이 null이다 (PRD v2 BR-71).
+- performanceAverage: 받은 활약도 점수 전부의 평균 (PRD v2 BR-70). 소수 첫째 자리까지 반올림한다. 받은 점수가 없으면 null.
+- levelComparison: 받은 개수의 합.
+- mvpCount: MVP로 뽑힌 횟수. 공동 MVP도 센다. 처음부터 보여준다.
 
 ## 정한 세부 값
 
@@ -176,7 +216,7 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 | 사진 위치 정보 | 촬영 위치(EXIF GPS), XMP, IPTC, EXIF 밖의 카메라 전용 정보는 서버가 지우고 저장. 회전 정보와 색 프로필은 남김 |
 | 페이지 크기 | 기본 20, 최대 50 (채팅 메시지는 기본 50) |
 | 인기 모집글 동점 처리 | 일정이 가까운 순 |
-| 필수 알림 | 참가 확정, 일정 변경, 클럽 강퇴, 클럽 역할 변경은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과)는 끌 수 있음 |
+| 필수 알림 | 참가 확정, 일정 변경, 클럽 강퇴, 클럽 역할 변경, 출석 기록 요청, 노쇼 기록은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과, 경기 평가와 MVP, OWN 등급 변경)는 끌 수 있음 |
 | 참가 확정 알림 대상 | 작성자에게만 (새 참가자가 확정되면) |
 | 참가 조건을 바꿨을 때 이미 확정된 참가자 | 그대로 유지. 바뀐 조건은 새로 신청하는 사람부터 적용 |
 | 조건 추천에서 수준 조건이 없는 글의 수준 점수 | 맞는 것으로 본다 (누구나 참가 가능한 글) |
