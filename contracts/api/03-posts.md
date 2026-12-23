@@ -10,13 +10,38 @@
 | GET | /v1/posts/{postId} | 공개 | 상세 |
 | POST | /v1/posts | 회원 | 작성 |
 | POST | /v1/posts/images | 회원 | 모집글 사진 올리기 |
-| PATCH | /v1/posts/{postId} | 작성자 | 제목·설명·정원·참가 조건·사진 수정 |
-| PATCH | /v1/posts/{postId}/schedule | 작성자 | 일정·장소 변경 |
-| DELETE | /v1/posts/{postId} | 작성자 | 삭제 (참가자 없을 때) |
-| POST | /v1/posts/{postId}/cancel | 작성자 | 모집 취소 (참가자 있을 때) |
+| PATCH | /v1/posts/{postId} | 글 관리자 | 제목·설명·정원·참가 조건·사진 수정 |
+| PATCH | /v1/posts/{postId}/schedule | 글 관리자 | 일정·장소 변경 |
+| DELETE | /v1/posts/{postId} | 글 관리자 | 삭제 (참가자 없을 때) |
+| POST | /v1/posts/{postId}/cancel | 글 관리자 | 모집 취소 (참가자 있을 때) |
 | POST | /v1/posts/{postId}/participations | 회원 | 참가 신청 |
 | DELETE | /v1/posts/{postId}/participations/me | 참가자 | 참가 취소 |
 | GET | /v1/posts/{postId}/participants | 공개 | 참가자 목록 |
+
+---
+
+## 클럽 모집글
+
+기준은 `PRD-v2-club.md`(팀 합의 전 초안)다. 아래의 'PRD v2 BR-n'은 그 문서의 규칙이다.
+
+- 모집글은 개인 이름이나 클럽 이름으로 쓴다 (PRD v2 BR-29). 경로와 객체는 같고, 클럽 모집글은 club과 joinScope에 값이 있다.
+- joinScope가 MEMBERS_ONLY면 그 클럽 멤버만 참가할 수 있다. 연합 클럽 멤버는 연합 기능이 생길 때 더한다 (PRD v2 BR-30, BR-51).
+- MEMBERS_ONLY 글도 목록, 검색, 상세는 누구에게나 보인다. 조건 추천과 AI 챗봇 후보에서는 참가할 수 없는 사람에게 빠진다.
+- 강퇴된 사람은 그 클럽의 모집글에 참가할 수 없다. ANYONE 글도 같다. 강퇴 목록에서 풀리면 다시 신청할 수 있다 (PRD v2 BR-46).
+- 출석, 활약 평가, 출석률 조건은 따로 정한다.
+
+### 글 관리자
+
+수정, 일정 변경, 삭제, 모집 취소를 할 수 있는 사람이다. 서버가 요청마다 지금 역할로 다시 확인한다. 아니면 NOT_POST_AUTHOR (403).
+
+| 글 | 글 관리자 |
+| --- | --- |
+| 개인 모집글 | 작성자 |
+| 클럽 모집글 | 클럽장, 그리고 지금도 운영진인 작성자 (PRD v2 BR-113). 다른 운영진은 안 된다 |
+| 해체된 클럽의 글 | 작성자. 끝났거나 취소된 글만 남아 있다 |
+
+- 작성자가 클럽을 나가거나 강퇴되거나 운영진에서 해제되면 클럽장만 관리한다. PRD v2 BR-113은 클럽장이 작성자가 된다고 정했지만, 원래 작성자의 참가와 정원이 정해질 때까지 author는 바꾸지 않는다 `[미정 Q-23: 원래 작성자의 참가와 정원]`.
+- 클럽장을 넘긴 사람은 일반 멤버가 되므로, 자기가 쓴 글도 관리할 수 없다.
 
 ---
 
@@ -58,7 +83,9 @@
       "closedReason": null,
       "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
       "thumbnailUrl": null,
-      "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null }
+      "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null },
+      "club": null,
+      "joinScope": null
     }
   ],
   "page": 0, "size": 20, "totalElements": 1, "totalPages": 1, "hasNext": false
@@ -109,6 +136,8 @@
 - imageUrls: 모집글 사진 주소, 최대 3개. 없으면 빈 배열이다. 목록의 thumbnailUrl은 첫 번째 사진이다.
 - myParticipation: NONE, CONFIRMED, CANCELLED, AUTHOR. 로그인 안 했으면 null.
 - joinable.reason: 참가 신청 에러 코드 중 하나. 앱은 신청 버튼을 끄고 이유를 보여준다.
+  - 클럽 모집글이면 CLUB_KICKED, CLUB_MEMBERS_ONLY도 나온다.
+  - 로그인 안 했으면 회원에 따라 달라지는 검사(참가 조건, 클럽, 차단)는 하지 않는다. MEMBERS_ONLY 글도 available이 true일 수 있으니 앱은 joinScope를 같이 본다.
 - chatRoomId: 작성자나 확정 참가자에게만 단체 채팅방 ID를 준다.
 - 모집 취소된 글도 status CANCELLED로 조회된다.
 
@@ -131,7 +160,9 @@
   "capacity": 6,
   "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
   "imageUrls": ["https://{s3-host}/post/7_1734400000.jpg"],
-  "description": "라켓 빌려드려요."
+  "description": "라켓 빌려드려요.",
+  "clubId": null,
+  "joinScope": null
 }
 ```
 
@@ -147,7 +178,21 @@
 - imageUrls는 선택, 최대 3개. 먼저 POST /v1/posts/images로 올리고 받은 주소를 넣는다.
 - 저장되면 post.created 이벤트가 나가고 Nest가 단체 채팅방을 만든다 (PRD BR-21).
 
-에러: INVALID_SCHEDULE (400), INVALID_CAPACITY (400), INVALID_CONDITION (400), INVALID_REQUEST (400), TOO_MANY_IMAGES (400)
+클럽 모집글은 clubId와 joinScope를 같이 보낸다.
+
+```json
+{ "sport": "BADMINTON", "clubId": 15, "joinScope": "MEMBERS_ONLY" }
+```
+
+(나머지 필드는 위와 같다)
+
+- 그 클럽의 클럽장과 운영진만 쓸 수 있다 (PRD v2 BR-41). 아니면 NOT_CLUB_STAFF.
+- 둘 중 하나만 보내면 INVALID_REQUEST. details는 { "field": "joinScope", "reason": "INVALID" }다. 둘 다 빼거나 null이면 개인 모집글이다.
+- sport는 클럽 종목과 같아야 한다. OTHER면 sportOther도 같아야 한다 (PRD v2 BR-31). 다르면 CLUB_SPORT_MISMATCH.
+- region은 클럽 지역과 비교하지 않는다. 달라도 된다.
+- clubId와 joinScope는 만든 뒤에 바꿀 수 없다.
+
+에러: INVALID_SCHEDULE (400), INVALID_CAPACITY (400), INVALID_CONDITION (400), INVALID_REQUEST (400), TOO_MANY_IMAGES (400), CLUB_NOT_FOUND (404), NOT_CLUB_STAFF (403), CLUB_SPORT_MISMATCH (400)
 
 ## POST /v1/posts/images
 
@@ -176,7 +221,8 @@
 
 응답 200: PostDetail
 
-- 바꿀 수 있는 필드: title, description, capacity, conditions, imageUrls. 일정·장소는 /schedule을 쓴다.
+- 바꿀 수 있는 필드: title, description, capacity, conditions, imageUrls. 일정·장소는 /schedule을 쓴다. clubId, joinScope 같은 다른 필드는 보내도 무시한다.
+- imageUrls에 이미 그 글에 있던 사진은 누가 올렸든 그대로 둘 수 있다. 새로 넣는 사진은 고치는 사람이 올린 것이어야 한다. 아니면 INVALID_REQUEST.
 - capacity는 현재 확정 인원 이상 (PRD BR-06). 늘려서 자리가 생기면 마감 전일 때 OPEN, 정원 = 확정 인원이 되면 CLOSED (CAPACITY).
 - 참가 조건을 바꿔도 이미 확정된 참가자는 그대로 둔다. 바뀐 조건은 새로 신청하는 사람부터 적용한다.
 - 종료되거나 취소된 글은 바꿀 수 없다.
@@ -211,7 +257,8 @@
 - region은 Region(시·군·구 코드) 하나다. 없는 코드면 INVALID_REQUEST.
 - 마감 시간이 지나 닫힌 글 (CLOSED + DEADLINE)이 새 마감 시간으로 다시 미래가 되고 자리가 남으면 reopen (true/false)이 필요하다. 안 보내면 REOPEN_DECISION_REQUIRED를 주고, 앱은 작성자에게 재모집할지 물어본 뒤 다시 보낸다.
 - 새 마감 시간이 이미 지났으면 CLOSED (DEADLINE)가 된다.
-- 확정 참가자에게 SCHEDULE_CHANGED 알림을 보낸다.
+- 확정 참가자에게 SCHEDULE_CHANGED 알림을 보낸다. 클럽장이 다른 사람이 쓴 글을 바꿨으면 작성자에게도 보낸다 (PRD v2 BR-113). 바꾼 본인에게는 보내지 않는다.
+- 정원이 차서 닫힌 글(CLOSED + CAPACITY)은 마감 뒤 강퇴로 자리가 비었어도 reopen을 묻지 않는다 (PRD v2 BR-46).
 
 에러: NOT_POST_AUTHOR (403), POST_NOT_EDITABLE (409), INVALID_SCHEDULE (400), REOPEN_DECISION_REQUIRED (409), INVALID_REQUEST (400)
 
@@ -235,7 +282,7 @@
 응답 200: PostDetail (status CANCELLED)
 
 - 모임 시작 전이고 참가자가 있을 때 쓴다 (PRD BR-07).
-- 확정 참가자에게 POST_CANCELLED 알림 (reason 포함), post.cancelled 이벤트로 단체 채팅방이 닫힌다.
+- 확정 참가자에게 POST_CANCELLED 알림 (reason 포함), post.cancelled 이벤트로 단체 채팅방이 닫힌다. 클럽장이 다른 사람이 쓴 글을 취소했으면 작성자에게도 알린다 (PRD v2 BR-113). 취소한 본인에게는 보내지 않는다.
 - reason은 선택, 100자 이하.
 
 에러: NOT_POST_AUTHOR (403), POST_HAS_NO_PARTICIPANTS (409), POST_ALREADY_STARTED (409), POST_NOT_EDITABLE (409)
@@ -256,6 +303,7 @@
 ```
 
 - PRD BR-09 순서로 검증하고 통과하면 바로 확정한다. 동시에 신청해도 정원을 넘지 않는다 (BR-09a).
+- 클럽 모집글은 OWN_POST 다음, 참가 조건 앞에서 CLUB_KICKED, CLUB_MEMBERS_ONLY 순으로 확인한다.
 - 이미 확정된 사람이 다시 요청하면 200과 기존 참가 정보를 준다. 재시도해도 안전하다.
 - 취소했던 사람도 마감 전이고 자리가 있으면 다시 신청할 수 있다 (BR-12).
 - 확정되면 participation.confirmed 이벤트 (단체 채팅방 입장), PARTICIPATION_CONFIRMED 알림 (작성자에게).
@@ -271,7 +319,7 @@
 }
 ```
 
-에러: POST_NOT_FOUND (404), POST_NOT_OPEN (409), DEADLINE_PASSED (409), OWN_POST (409), CONDITION_NOT_MET (403), LEVEL_NOT_SET (409, 앱은 그 종목 수준을 입력받아 저장한 뒤 다시 신청), CAPACITY_FULL (409), BLOCKED_USER (403, 작성자와 차단 관계)
+에러: POST_NOT_FOUND (404), POST_NOT_OPEN (409), DEADLINE_PASSED (409), OWN_POST (409), CONDITION_NOT_MET (403), LEVEL_NOT_SET (409, 앱은 그 종목 수준을 입력받아 저장한 뒤 다시 신청), CAPACITY_FULL (409), BLOCKED_USER (403, 작성자와 차단 관계), CLUB_KICKED (403, 강퇴된 클럽의 글), CLUB_MEMBERS_ONLY (403, 멤버만 글인데 멤버가 아님)
 
 ## DELETE /v1/posts/{postId}/participations/me
 
@@ -288,6 +336,7 @@
 - 이미 취소된 상태면 200과 현재 상태를 준다.
 - participation.cancelled 이벤트로 단체 채팅방에서 나간다.
 - 작성자에게 PARTICIPATION_CANCELLED 알림을 보낸다.
+- 클럽에서 강퇴되면 서버가 그 클럽 모집글의 확정 참가를 자동으로 취소한다. 9. 클럽의 강퇴를 본다. 스스로 클럽을 나가면 참가는 그대로다 (PRD v2 BR-46).
 
 에러: NOT_PARTICIPATING (404), CANCEL_DEADLINE_PASSED (409)
 

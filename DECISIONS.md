@@ -263,3 +263,9 @@
 - 클럽장은 다른 운영진이 쓴 클럽 모집글을 삭제할 수도 있다. 모집 취소는 참가자가 있을 때만 되므로, 삭제할 수 없으면 참가자 없는 글 때문에 클럽 해체(BR-47)가 막힌다
 - 클럽장이 다른 운영진이 쓴 글의 일정을 바꾸거나 모집을 취소하면 작성자에게도 알린다. 작성자가 모르고 모임에 가지 않게
 - 정원이 차서 닫힌 글이 마감 뒤 강퇴로 자리가 비면, 그 뒤 마감을 미래로 옮겨도 다시 모집할지 묻지 않는다. 드문 경우라 PRD 6.2 전이표를 바꾸지 않는다. 정원을 다시 저장하면 '모집 중'이 된다
+
+## 26. 클럽 모집글 계약에서 정한 것 (2026-12-23) → contracts/api/00-common.md·03-posts.md·04-recommendation-ai.md·05-mypage-notification.md·07-server-to-server.md·08-error-codes.md·09-club.md에 반영
+- 클럽 모집글은 새 API를 만들지 않고 모집글 API에 clubId와 joinScope를 더한다. 앱이 목록과 상세를 같이 쓸 수 있게
+- 새 에러 코드: CLUB_MEMBERS_ONLY, CLUB_SPORT_MISMATCH, CLUB_HAS_ACTIVE_POSTS
+- CLUB_KICKED는 가입과 모집글 참가에 같이 쓴다. 문구를 "강퇴된 클럽이라 가입하거나 참가할 수 없어요."로 바꿨다
+- 참가가 자동 취소되면 participation.cancelled의 reason은 KICKED다

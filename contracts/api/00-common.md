@@ -74,6 +74,7 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | TimeSlot | MORNING (6~12시), AFTERNOON (12~18시), EVENING (18~22시), NIGHT (22~6시) |
 | PostStatus | OPEN (모집 중), CLOSED (모집 완료), CANCELLED (모집 취소), ENDED (종료) |
 | ClosedReason | CAPACITY (정원), DEADLINE (마감 시간). CLOSED일 때만 값이 있음 |
+| JoinScope | MEMBERS_ONLY (그 클럽 멤버만), ANYONE (누구나). 클럽 모집글에 참가할 수 있는 사람. 개인 모집글은 null (PRD v2 BR-30) |
 | ParticipationStatus | CONFIRMED (확정), CANCELLED (취소) |
 | MessageRequestStatus | PENDING (대기), ACCEPTED (수락), REJECTED (거절), EXPIRED (만료) |
 | RoomType | GROUP (모임 채팅), CLUB (클럽 채팅), DIRECT (1:1) |
@@ -112,7 +113,9 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
   "closedReason": null,
   "conditions": { "levelMin": "ENTRY", "levelMax": "BEGINNER", "gender": null, "ageMin": null, "ageMax": null },
   "thumbnailUrl": null,
-  "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null }
+  "author": { "userId": 7, "nickname": "셔틀콕", "profileImageUrl": null },
+  "club": null,
+  "joinScope": null
 }
 ```
 
@@ -120,6 +123,8 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 - deadlineAt은 실제 마감 시간이다. 작성자가 비웠으면 startAt과 같고 deadlineCustom이 false다 (PRD BR-04).
 - conditions의 값이 null이면 그 조건은 없다.
 - thumbnailUrl은 모집글의 첫 번째 사진이다. 사진이 없으면 null.
+- club은 클럽 모집글이면 { "clubId": 15, "name": "북구 셔틀콕" }, 개인 모집글이면 null이다 (PRD v2 BR-29). 클럽이 해체됐으면 null이다.
+- joinScope는 클럽 모집글이면 JoinScope, 개인 모집글이면 null이다. 클럽이 해체돼도 값은 남는다. 앱은 joinScope가 null인지로 클럽 모집글인지 구분한다.
 
 ### PostDetail (상세)
 

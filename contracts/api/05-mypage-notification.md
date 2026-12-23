@@ -99,7 +99,7 @@
 }
 ```
 
-- type과 받는 사람: PARTICIPATION_CONFIRMED (새 참가자 확정, 작성자), PARTICIPATION_CANCELLED (참가자가 취소, 작성자), POST_CLOSED (정원이 다 차거나 마감 시간이 돼서 모집 완료, 작성자), SCHEDULE_CHANGED (일정 변경, 확정 참가자), POST_CANCELLED (모집 취소, 확정 참가자), MESSAGE_REQUEST_RECEIVED (메시지 요청을 받음, 받은 사람), MESSAGE_REQUEST_ACCEPTED (보낸 요청이 수락됨, 보낸 사람)
+- type과 받는 사람: PARTICIPATION_CONFIRMED (새 참가자 확정, 작성자), PARTICIPATION_CANCELLED (참가자가 취소하거나 클럽 강퇴로 자동 취소, 작성자), POST_CLOSED (정원이 다 차거나 마감 시간이 돼서 모집 완료, 작성자), SCHEDULE_CHANGED (일정 변경, 확정 참가자. 클럽장이 다른 사람의 글을 바꿨으면 작성자도), POST_CANCELLED (모집 취소, 확정 참가자. 클럽장이 다른 사람의 글을 취소했으면 작성자도), MESSAGE_REQUEST_RECEIVED (메시지 요청을 받음, 받은 사람), MESSAGE_REQUEST_ACCEPTED (보낸 요청이 수락됨, 보낸 사람)
 - 클럽 알림의 type과 받는 사람 (PRD v2 BR-108): CLUB_JOIN_REQUESTED (가입 신청이 옴, 클럽장과 운영진), CLUB_JOIN_APPROVED (가입 승인, 신청한 사람), CLUB_JOIN_REJECTED (가입 거절, 신청한 사람), CLUB_KICKED (강퇴, 강퇴된 사람), CLUB_ROLE_CHANGED (클럽장을 넘겨받거나 운영진으로 지정·해제됨, 본인)
 - 메시지 요청 알림은 postId가 null이고 requestId가 있다. 알림을 누르면 앱은 요청 상세나 1:1 방으로 간다.
 - 클럽 알림은 clubId만 있고 postId와 requestId는 null이다. 알림을 누르면 앱은 CLUB_JOIN_REQUESTED면 가입 신청 목록으로, 나머지는 클럽 상세로 간다. 그 사이에 해체된 클럽이면 CLUB_NOT_FOUND가 온다.

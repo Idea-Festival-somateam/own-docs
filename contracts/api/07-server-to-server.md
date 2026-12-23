@@ -38,7 +38,7 @@
 | post.cancelled | { postId } | 단체 채팅방 닫기, 목록에서 숨김, room:closed (POST_CANCELLED) |
 | post.ended | { postId } | 읽기 전용으로, room:read-only (POST_ENDED) |
 | participation.confirmed | { postId, userId } | 단체방 멤버 추가, room:member-joined |
-| participation.cancelled | { postId, userId, reason } | 멤버 제거, 그 사용자 소켓을 방에서 빼고 room:removed. reason: USER_CANCELLED, WITHDRAWN |
+| participation.cancelled | { postId, userId, reason } | 멤버 제거, 그 사용자 소켓을 방에서 빼고 room:removed (PARTICIPATION_CANCELLED). reason: USER_CANCELLED, WITHDRAWN, KICKED (클럽에서 강퇴돼 자동 취소, PRD v2 BR-46) |
 | club.created | { clubId, leaderId } | 클럽 채팅방 생성, 클럽장을 멤버로. 클럽당 하나, 이미 있으면 무시 (PRD v2 BR-49) |
 | club.joined | { clubId, userId } | 클럽 방 멤버 추가, room:member-joined |
 | club.left | { clubId, userId, reason } | 멤버 제거, 그 사용자 소켓을 방에서 빼고 room:removed (LEFT면 CLUB_LEFT, KICKED면 CLUB_KICKED). reason: LEFT, KICKED |
@@ -47,6 +47,7 @@
 | user.unblocked | { blockerId, blockedId } | 차단 때문에 막혔던 1:1 방을 다시 열고 direct:unblocked. 반대쪽 차단이 남아 있으면 그대로 둔다 |
 | user.withdrawn | { userId } | (MVP 이후) 그 사용자 표시를 '탈퇴한 사용자'로 |
 
+- 강퇴하면 취소된 모집글마다 participation.cancelled (KICKED)가 나가고, club.left (KICKED)가 한 번 나간다. 시작 전에 확정한 클럽 모집글이 없으면 club.left만 나간다.
 - 클럽장 넘기기와 운영진 지정·해제는 방 멤버가 바뀌지 않아서 이벤트를 보내지 않는다.
 - Nest는 모르는 type을 기록하지 않고 넘긴다. 그래서 club.* 이벤트를 처리하는 Nest를 Spring보다 먼저 배포한다. 순서가 바뀌면 그 사이에 만든 클럽은 방이 생기지 않는다.
 

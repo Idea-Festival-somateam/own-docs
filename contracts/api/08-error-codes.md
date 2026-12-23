@@ -62,7 +62,7 @@
 | 코드 | HTTP | 언제 | 안내 문구 |
 | --- | --- | --- | --- |
 | POST_NOT_FOUND | 404 | 없거나 삭제된 글 | 삭제됐거나 없는 모집글이에요. |
-| NOT_POST_AUTHOR | 403 | 작성자가 아님 | 작성자만 할 수 있어요. |
+| NOT_POST_AUTHOR | 403 | 글 관리자가 아님 (개인 모집글은 작성자, 클럽 모집글은 클럽장과 지금도 운영진인 작성자) | 작성자만 할 수 있어요. |
 | INVALID_SCHEDULE | 400 | 시간 규칙 위반. details의 reason: START_IN_PAST, START_TOO_FAR, END_BEFORE_START, DEADLINE_AFTER_START | 일정을 다시 확인해 주세요. |
 | INVALID_CAPACITY | 400 | 정원 2~50 밖 | 정원은 2~50명으로 정해 주세요. |
 | INVALID_CONDITION | 400 | 참가 조건 범위 오류 | 참가 조건을 다시 확인해 주세요. |
@@ -99,12 +99,15 @@
 | NOT_CLUB_STAFF | 403 | 클럽장·운영진이 아님 | 클럽장과 운영진만 할 수 있어요. |
 | NOT_CLUB_LEADER | 403 | 클럽장이 아님. 운영진이 운영진을 강퇴할 때도 | 클럽장만 할 수 있어요. |
 | CLUB_FULL | 409 | 클럽 정원 참 (바로 가입, 가입 승인) | 클럽 정원이 다 찼어요. |
-| CLUB_KICKED | 403 | 강퇴된 클럽에 가입 | 이 클럽에는 가입할 수 없어요. |
+| CLUB_KICKED | 403 | 강퇴된 클럽에 가입, 그 클럽 모집글에 참가 | 강퇴된 클럽이라 가입하거나 참가할 수 없어요. |
 | CLUB_LEADER_CANNOT_LEAVE | 409 | 클럽장이 나가려 함 | 클럽장을 넘기거나 클럽을 해체해야 나갈 수 있어요. |
 | CANNOT_TARGET_LEADER | 400 | 클럽장을 강퇴하거나 역할을 바꾸려 함 | 클럽장에게는 할 수 없는 동작이에요. |
 | CLUB_MEMBER_NOT_FOUND | 404 | 대상이 클럽 멤버가 아님 | 클럽에 없는 멤버예요. |
 | CLUB_JOIN_REQUEST_NOT_FOUND | 404 | 없는 가입 신청, 취소할 신청이 없음 | 가입 신청을 찾을 수 없어요. |
 | CLUB_JOIN_REQUEST_NOT_PENDING | 409 | 이미 처리·만료·취소된 신청 | 이미 처리된 가입 신청이에요. |
+| CLUB_MEMBERS_ONLY | 403 | 멤버만 모집글에 멤버가 아닌 사람이 신청 | 클럽 멤버만 참가할 수 있는 모임이에요. |
+| CLUB_SPORT_MISMATCH | 400 | 클럽 모집글의 종목이 클럽과 다름 | 클럽 종목으로만 모집글을 쓸 수 있어요. |
+| CLUB_HAS_ACTIVE_POSTS | 409 | 모집 중·모집 완료인 클럽 모집글이 있는데 해체 | 끝나지 않은 클럽 모집글이 있어서 해체할 수 없어요. |
 
 ## 추천·AI
 
