@@ -290,7 +290,7 @@ ClubSummary 필드 전부 + 아래 필드
 - 강퇴된 사람은 강퇴 목록에 들어가고, 풀어 줄 때까지 다시 가입할 수 없다 (PRD v2 BR-46). 그 클럽의 모집글에도 참가할 수 없다.
 - 아직 시작하지 않은 그 클럽 모집글의 확정 참가를 자동으로 취소한다. 정원 때문에 닫힌 글이고 마감 전이면 다시 OPEN이 된다. 마감 뒤면 다시 모집하지 않는다.
   - 취소된 글마다 participation.cancelled 이벤트 (reason KICKED)로 모임 채팅방에서 빠지고, 글 작성자에게 PARTICIPATION_CANCELLED 알림이 간다.
-  - 이미 시작한 모임과 개인 모집글의 참가는 그대로다.
+  - 이미 시작한 모임과 개인 모집글의 참가는 그대로다. 강퇴된 사람이 쓴 클럽 모집글도 그대로 열리고, 작성자로 남는다. 관리는 클럽장이 한다 (PRD v2 BR-113).
 - club.left 이벤트 (reason KICKED)로 클럽 채팅방에서 빠진다. 강퇴된 사람에게 CLUB_KICKED 알림 (필수).
 
 에러: NOT_CLUB_STAFF (403), NOT_CLUB_LEADER (403), CANNOT_TARGET_LEADER (400), CLUB_MEMBER_NOT_FOUND (404)

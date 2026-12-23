@@ -269,3 +269,8 @@
 - 새 에러 코드: CLUB_MEMBERS_ONLY, CLUB_SPORT_MISMATCH, CLUB_HAS_ACTIVE_POSTS
 - CLUB_KICKED는 가입과 모집글 참가에 같이 쓴다. 문구를 "강퇴된 클럽이라 가입하거나 참가할 수 없어요."로 바꿨다
 - 참가가 자동 취소되면 participation.cancelled의 reason은 KICKED다
+
+## 27. 클럽을 떠난 작성자의 모집글 (2026-12-23) → PRD-v2-club.md BR-46, BR-113, contracts/api/03-posts.md·09-club.md에 반영
+- PRD v2의 Q-23을 정했다. 작성자가 클럽을 나가거나 강퇴되거나 운영진에서 해제돼도 작성자, 참가, 정원은 그대로 두고 관리만 클럽장이 한다
+- 클럽장이 작성자가 된다고 한 처음 규칙을 바꿨다. 정원이 넘는 경우가 생기고, 두 서버를 고쳐야 해서 시연에는 단순한 쪽을 골랐다
+- 강퇴된 작성자는 그 모임과 모임 채팅방에 남는다. 원하지 않으면 클럽장이 모집을 취소한다
