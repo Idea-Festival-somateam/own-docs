@@ -2,7 +2,7 @@
 
 > Spring 메인 서버 · 공통 규칙과 공통 값은 상위 페이지 'OWN API 명세서' 참고 · 기준 문서: `PRD-v2-club.md` (팀 합의 전 초안). 아래의 'PRD v2 BR-n'은 그 문서의 규칙이다.
 
-클럽 만들기, 찾기, 가입, 멤버와 역할을 다룬다. 클럽 모집글은 3. 모집글·참가의 '클럽 모집글'에 있다. 출석과 활약 평가는 10. 출석·활약 평가에 있다. 연합은 다음 단계에서 더한다.
+클럽 만들기, 찾기, 가입, 멤버와 역할, 연합을 다룬다. 클럽 모집글은 3. 모집글·참가의 '클럽 모집글'에 있다. 출석과 활약 평가는 10. 출석·활약 평가에 있다. 타임아웃 해제 요청은 11. AI 검사·타임아웃에 있다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
@@ -27,6 +27,12 @@
 | PUT | /v1/clubs/{clubId}/staff/{userId} | 클럽장 | 운영진 지정 |
 | DELETE | /v1/clubs/{clubId}/staff/{userId} | 클럽장 | 운영진 해제 |
 | PUT | /v1/clubs/{clubId}/leader | 클럽장 | 클럽장 넘기기 |
+| GET | /v1/clubs/{clubId}/alliances | 공개 | 연합 클럽 목록 |
+| DELETE | /v1/clubs/{clubId}/alliances/{allianceId} | 클럽장 | 연합 풀기 |
+| POST | /v1/clubs/{clubId}/alliance-requests | 클럽장 | 연합 요청 보내기 |
+| GET | /v1/clubs/{clubId}/alliance-requests | 클럽장 | 받은 요청, 보낸 요청 목록 |
+| POST | /v1/clubs/{clubId}/alliance-requests/{requestId}/accept | 클럽장 | 연합 수락 |
+| POST | /v1/clubs/{clubId}/alliance-requests/{requestId}/reject | 클럽장 | 연합 거절 |
 
 모든 API에 공통이다.
 
@@ -213,6 +219,7 @@ ClubSummary 필드 전부 + 아래 필드
 - 클럽장만 한다 (PRD v2 BR-47). 멤버가 남아 있어도 된다.
 - 대기 중인 가입 신청도 없어진다. 해체된 클럽의 이름은 다시 쓸 수 있다.
 - club.disbanded 이벤트로 클럽 채팅방이 닫힌다.
+- 맺고 있던 연합은 모두 풀리고, 대기 중인 연합 요청은 보낸 것도 받은 것도 없어진다. 연합마다 상대 클럽장에게 ALLIANCE_ENDED 알림이 가고 alliance.ended 이벤트로 연합 채팅방이 닫힌다.
 - 끝나지 않은 클럽 모집글(모집 중, 모집 완료)이 있으면 CLUB_HAS_ACTIVE_POSTS다. 먼저 취소하거나 삭제하거나, 끝나야 한다. 종료 시간이 지났으면 끝난 것으로 본다.
 - 끝났거나 취소된 클럽 모집글은 남는다. 그 글의 club은 null이 된다.
 - 끝난 모임의 출석 기록 기한이나 평가 기한이 남았으면 CLUB_HAS_OPEN_RECORDS다. 기한은 10. 출석·활약 평가의 '시간'에 있다.
@@ -259,6 +266,7 @@ ClubSummary 필드 전부 + 아래 필드
 - 클럽장은 나갈 수 없다. 클럽장을 넘기거나 해체한다 (PRD v2 BR-45).
 - 나간 사람은 강퇴 목록에 들어가지 않는다. 다시 가입할 수 있다.
 - club.left 이벤트 (reason LEFT)로 클럽 채팅방에서 나간다.
+- 운영진이었으면 연합 채팅방에서도 빠진다 (alliance.left).
 
 에러: NOT_CLUB_MEMBER (403), CLUB_LEADER_CANNOT_LEAVE (409)
 
@@ -292,6 +300,7 @@ ClubSummary 필드 전부 + 아래 필드
   - 취소된 글마다 participation.cancelled 이벤트 (reason KICKED)로 모임 채팅방에서 빠지고, 글 작성자에게 PARTICIPATION_CANCELLED 알림이 간다.
   - 이미 시작한 모임과 개인 모집글의 참가는 그대로다. 강퇴된 사람이 쓴 클럽 모집글도 그대로 열리고, 작성자로 남는다. 관리는 클럽장이 한다 (PRD v2 BR-113).
 - club.left 이벤트 (reason KICKED)로 클럽 채팅방에서 빠진다. 강퇴된 사람에게 CLUB_KICKED 알림 (필수).
+- 강퇴된 사람이 운영진이었으면 연합 채팅방에서도 빠진다 (alliance.left).
 
 에러: NOT_CLUB_STAFF (403), NOT_CLUB_LEADER (403), CANNOT_TARGET_LEADER (400), CLUB_MEMBER_NOT_FOUND (404)
 
@@ -385,6 +394,7 @@ ClubSummary 필드 전부 + 아래 필드
 
 - 멤버를 운영진으로 지정한다. 인원 제한은 없다 (PRD v2 BR-40).
 - 이미 운영진이면 같은 결과를 준다. 역할이 실제로 바뀔 때만 본인에게 CLUB_ROLE_CHANGED 알림 (필수).
+- 이 클럽의 연합 채팅방에 모두 들어간다 (alliance.joined, PRD v2 BR-52).
 
 에러: NOT_CLUB_LEADER (403), CANNOT_TARGET_LEADER (400), CLUB_MEMBER_NOT_FOUND (404)
 
@@ -393,6 +403,7 @@ ClubSummary 필드 전부 + 아래 필드
 응답 200: PUT과 같은 형식, role은 MEMBER
 
 - 이미 일반 멤버면 같은 결과를 준다. 알림은 PUT과 같다.
+- 이 클럽의 연합 채팅방에서 빠진다 (alliance.left).
 
 에러: NOT_CLUB_LEADER (403), CANNOT_TARGET_LEADER (400), CLUB_MEMBER_NOT_FOUND (404)
 
@@ -409,5 +420,120 @@ ClubSummary 필드 전부 + 아래 필드
 - 운영진이나 멤버 중 한 명에게 넘긴다. 원래 클럽장은 일반 멤버가 된다 (PRD v2 BR-44).
 - 새 클럽장에게 CLUB_ROLE_CHANGED 알림 (필수).
 - 클럽장은 언제나 한 명이다. 동시에 요청해도 둘이 되지 않는다.
+- 원래 클럽장은 연합 채팅방에서 빠지고, 새 클럽장은 들어간다. 운영진이던 사람이 클럽장이 되면 이미 들어가 있다.
 
 에러: NOT_CLUB_LEADER (403), CANNOT_TARGET_LEADER (400, 자기 자신), CLUB_MEMBER_NOT_FOUND (404)
+
+---
+
+## 연합
+
+두 클럽이 맺는다. 종목이 달라도 되고, 연합할 수 있는 클럽 수에는 제한이 없다 (PRD v2 BR-50).
+
+- 연합 클럽 멤버는 '멤버만' 클럽 모집글에 참가할 수 있다. 3. 모집글·참가의 '클럽 모집글'을 본다.
+- 홍보의 비슷한 클럽을 고를 때 연합 클럽을 먼저 고른다. 12. 홍보를 본다.
+- 연합 클럽 멤버는 그 클럽 모임의 대리인이 될 수 없다 (PRD v2 BR-51).
+- 연합이 맺어지면 두 클럽의 클럽장과 운영진이 들어가는 연합 채팅방이 생긴다 (PRD v2 BR-52). 6. 채팅을 본다.
+- 경로의 {clubId}는 늘 내가 클럽장인 클럽이다. 상대 클럽의 클럽장은 자기 clubId로 부른다. allianceId와 requestId는 두 클럽이 같은 값을 쓴다.
+
+## GET /v1/clubs/{clubId}/alliances
+
+쿼리: page, size
+
+응답 200: 페이지 응답
+
+```json
+{
+  "content": [
+    {
+      "allianceId": 5,
+      "club": { "clubId": 22, "name": "광산 스매시" },
+      "alliedAt": "2026-12-23T20:00:00+09:00"
+    }
+  ],
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1, "hasNext": false
+}
+```
+
+(club은 실제로는 상대 클럽의 ClubSummary 전체)
+
+- 누구나 본다. 최근에 맺은 순.
+
+에러: CLUB_NOT_FOUND (404)
+
+## DELETE /v1/clubs/{clubId}/alliances/{allianceId}
+
+응답 204
+
+- 두 클럽장 중 누구든 언제든 풀 수 있다 (PRD v2 BR-53). 상대 클럽장에게 ALLIANCE_ENDED 알림이 간다.
+- 이미 확정된 참가는 그대로 둔다. 새로 신청하는 것은 막힌다.
+- alliance.ended 이벤트로 연합 채팅방이 닫힌다. 다시 연합하면 새 방이 생기고, 예전 기록은 이어지지 않는다.
+- 이 클럽의 연합이 아니거나 이미 풀렸으면 ALLIANCE_NOT_FOUND.
+
+에러: NOT_CLUB_LEADER (403), ALLIANCE_NOT_FOUND (404), CLUB_NOT_FOUND (404)
+
+## POST /v1/clubs/{clubId}/alliance-requests
+
+요청
+
+```json
+{ "targetClubId": 22 }
+```
+
+응답 201
+
+```json
+{
+  "requestId": 40,
+  "club": { "clubId": 22, "name": "광산 스매시" },
+  "status": "PENDING",
+  "createdAt": "2026-12-23T19:00:00+09:00",
+  "expiresAt": "2026-12-30T19:00:00+09:00"
+}
+```
+
+(club은 실제로는 상대 클럽의 ClubSummary 전체)
+
+- 상대 클럽장에게 ALLIANCE_REQUESTED 알림이 간다.
+- 7일 동안 처리되지 않으면 만료된다. 거절되거나 만료되면 다시 요청할 수 있다 (PRD v2 BR-50).
+- 두 클럽 사이에 대기 중인 요청은 어느 쪽이 보냈든 하나다. 이미 있으면 ALLIANCE_REQUEST_ALREADY_PENDING이다. 상대가 먼저 보낸 요청이면 그 요청을 수락하면 된다. 동시에 서로 요청해도 하나만 생긴다.
+- 보낸 요청을 취소하는 API는 없다. 만료되거나 상대가 처리할 때까지 기다린다.
+
+에러: NOT_CLUB_LEADER (403), CLUB_NOT_FOUND (404, 상대 클럽 포함), CANNOT_ALLY_SELF (400), ALREADY_ALLIED (409), ALLIANCE_REQUEST_ALREADY_PENDING (409)
+
+## GET /v1/clubs/{clubId}/alliance-requests
+
+쿼리: direction (RECEIVED 기본, SENT), page, size
+
+응답 200: 페이지 응답, content 항목은 POST 응답과 같다. club은 늘 상대 클럽이다. 최근에 보낸 순.
+
+- RECEIVED: 대기 중인 요청만 준다.
+- SENT: 보낸 요청을 status와 함께 모두 준다. 거절은 알림을 보내지 않으므로 여기에서 REJECTED로 본다.
+
+에러: NOT_CLUB_LEADER (403), CLUB_NOT_FOUND (404)
+
+## POST /v1/clubs/{clubId}/alliance-requests/{requestId}/accept
+
+응답 200
+
+```json
+{ "requestId": 40, "status": "ACCEPTED", "allianceId": 5 }
+```
+
+- 요청을 받은 클럽의 클럽장만 한다. 내가 보낸 요청이거나 다른 클럽의 요청이면 ALLIANCE_REQUEST_NOT_FOUND.
+- 요청을 보낸 클럽의 지금 클럽장에게 ALLIANCE_ACCEPTED 알림이 간다.
+- alliance.created 이벤트로 연합 채팅방이 생긴다.
+
+에러: NOT_CLUB_LEADER (403), ALLIANCE_REQUEST_NOT_FOUND (404), ALLIANCE_REQUEST_NOT_PENDING (409, 이미 처리됐거나 만료됨), CLUB_NOT_FOUND (404)
+
+## POST /v1/clubs/{clubId}/alliance-requests/{requestId}/reject
+
+응답 200
+
+```json
+{ "requestId": 40, "status": "REJECTED", "allianceId": null }
+```
+
+- 거절 알림은 보내지 않는다.
+
+에러: accept와 같다.

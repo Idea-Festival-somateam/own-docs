@@ -12,6 +12,7 @@
 | POST | /v1/posts/images | 회원 | 모집글 사진 올리기 |
 | PATCH | /v1/posts/{postId} | 글 관리자 | 제목·설명·정원·참가 조건·사진 수정 |
 | PATCH | /v1/posts/{postId}/schedule | 글 관리자 | 일정·장소 변경 |
+| POST | /v1/posts/{postId}/extend | 글 관리자 | 모집 연장 (마감만 미루기) |
 | DELETE | /v1/posts/{postId} | 글 관리자 | 삭제 (참가자 없을 때) |
 | POST | /v1/posts/{postId}/cancel | 글 관리자 | 모집 취소 (참가자 있을 때) |
 | POST | /v1/posts/{postId}/participations | 회원 | 참가 신청 |
@@ -25,14 +26,17 @@
 기준은 `PRD-v2-club.md`(팀 합의 전 초안)다. 아래의 'PRD v2 BR-n'은 그 문서의 규칙이다.
 
 - 모집글은 개인 이름이나 클럽 이름으로 쓴다 (PRD v2 BR-29). 경로와 객체는 같고, 클럽 모집글은 club과 joinScope에 값이 있다.
-- joinScope가 MEMBERS_ONLY면 그 클럽 멤버만 참가할 수 있다. 연합 클럽 멤버는 연합 기능이 생길 때 더한다 (PRD v2 BR-30, BR-51).
+- joinScope가 MEMBERS_ONLY면 그 클럽 멤버와 연합 클럽 멤버만 참가할 수 있다 (PRD v2 BR-30, BR-51). 연합은 9. 클럽의 '연합'에 있다.
+  - 신청하는 순간의 연합으로 본다. 연합이 풀리면 새로 신청할 수 없고, 이미 확정된 참가는 그대로다 (PRD v2 BR-53).
+  - 강퇴된 사람은 연합 클럽 멤버여도 참가할 수 없다.
 - MEMBERS_ONLY 글도 목록, 검색, 상세는 누구에게나 보인다. 조건 추천과 AI 챗봇 후보에서는 참가할 수 없는 사람에게 빠진다.
 - 강퇴된 사람은 그 클럽의 모집글에 참가할 수 없다. ANYONE 글도 같다. 강퇴 목록에서 풀리면 다시 신청할 수 있다 (PRD v2 BR-46).
 - 끝난 뒤의 출석, 활약 평가, MVP, 댓글은 10. 출석·활약 평가에 있다. 클럽 모집글에만 남긴다.
+- 인원 부족 알림과 홍보는 12. 홍보에 있다. 개인 모집글에도 쓴다.
 
 ### 글 관리자
 
-수정, 일정 변경, 삭제, 모집 취소를 할 수 있는 사람이다. 서버가 요청마다 지금 역할로 다시 확인한다. 아니면 NOT_POST_AUTHOR (403).
+수정, 일정 변경, 모집 연장, 삭제, 모집 취소를 할 수 있는 사람이다. 홍보는 다르다 (12. 홍보). 서버가 요청마다 지금 역할로 다시 확인한다. 아니면 NOT_POST_AUTHOR (403).
 
 | 글 | 글 관리자 |
 | --- | --- |
@@ -129,6 +133,7 @@
   ],
   "myParticipation": "NONE",
   "joinable": { "available": false, "reason": "CONDITION_NOT_MET" },
+  "viaAlliance": false,
   "chatRoomId": null,
   "createdAt": "2026-12-02T21:00:00+09:00"
 }
@@ -139,6 +144,7 @@
 - joinable.reason: 참가 신청 에러 코드 중 하나. 앱은 신청 버튼을 끄고 이유를 보여준다.
   - 클럽 모집글이면 CLUB_KICKED, CLUB_MEMBERS_ONLY도 나온다.
   - 로그인 안 했으면 회원에 따라 달라지는 검사(참가 조건, 클럽, 차단)는 하지 않는다. MEMBERS_ONLY 글도 available이 true일 수 있으니 앱은 joinScope를 같이 본다.
+- viaAlliance: MEMBERS_ONLY 글인데 내가 그 클럽 멤버는 아니고 연합 클럽 멤버라서 참가할 수 있는 자격이 있으면 true. 그 밖에는 false다. 앱은 연합 클럽이라 참가할 수 있다고 보여준다.
 - chatRoomId: 작성자나 확정 참가자에게만 단체 채팅방 ID를 준다.
 - 모집 취소된 글도 status CANCELLED로 조회된다.
 
@@ -265,6 +271,27 @@
 
 에러: NOT_POST_AUTHOR (403), POST_NOT_EDITABLE (409), INVALID_SCHEDULE (400), REOPEN_DECISION_REQUIRED (409), INVALID_REQUEST (400)
 
+## POST /v1/posts/{postId}/extend
+
+마감만 미룬다 (PRD v2 BR-87). 모임 날짜를 미루려면 PATCH /v1/posts/{postId}/schedule을 쓴다.
+
+요청
+
+```json
+{ "deadlineAt": "2026-12-14T13:00:00+09:00" }
+```
+
+응답 200: PostDetail
+
+- deadlineAt은 지금 마감 시간보다 뒤이고, 현재 이후이고, startAt 이하다. 아니면 INVALID_SCHEDULE. details의 reason은 DEADLINE_NOT_LATER (지금 마감 시간보다 뒤가 아니거나 이미 지난 시간), DEADLINE_AFTER_START다.
+- 마감 시간을 따로 정하지 않은 글(deadlineCustom이 false)은 마감이 이미 시작 시간이라 연장할 수 없다. DEADLINE_NOT_EXTENDABLE. 앱은 날짜 미루기만 보여준다.
+- 모집 중(OPEN)인 글과, 마감 시간이 지나 닫힌 글(CLOSED + DEADLINE) 중 아직 시작하지 않은 글만 된다. 정원이 차서 닫힌 글, 종료되거나 취소된 글이면 DEADLINE_NOT_EXTENDABLE.
+- 마감 시간이 지나 닫힌 글은 자리가 남으면 다시 OPEN이 된다. 연장은 더 모집하려는 것이므로 재모집할지 따로 묻지 않는다.
+- 모임 시간이 바뀌지 않으므로 SCHEDULE_CHANGED 알림을 보내지 않는다.
+- 인원 부족 알림이 없어도 언제든 쓸 수 있다 (PRD v2 BR-86). 횟수 제한은 없다.
+
+에러: NOT_POST_AUTHOR (403), DEADLINE_NOT_EXTENDABLE (409), INVALID_SCHEDULE (400), INVALID_REQUEST (400), POST_NOT_FOUND (404)
+
 ## DELETE /v1/posts/{postId}
 
 응답 204
@@ -326,7 +353,7 @@
 - levelBasis가 OWN_LEVEL이면 신청자의 그 종목 OWN 등급으로 비교한다. 본인 수준을 정하지 않았으면 똑같이 LEVEL_NOT_SET이다 (PRD v2 BR-106).
 - 출석률이 아직 표시되지 않는 사람(기록 5번 미만)은 attendanceRateMin을 통과한다 (PRD v2 BR-69). 모자라면 field는 attendanceRate, reason은 OUT_OF_RANGE다.
 
-에러: POST_NOT_FOUND (404), POST_NOT_OPEN (409), DEADLINE_PASSED (409), OWN_POST (409), CONDITION_NOT_MET (403), LEVEL_NOT_SET (409, 앱은 그 종목 수준을 입력받아 저장한 뒤 다시 신청), CAPACITY_FULL (409), BLOCKED_USER (403, 작성자와 차단 관계), CLUB_KICKED (403, 강퇴된 클럽의 글), CLUB_MEMBERS_ONLY (403, 멤버만 글인데 멤버가 아님)
+에러: POST_NOT_FOUND (404), POST_NOT_OPEN (409), DEADLINE_PASSED (409), OWN_POST (409), CONDITION_NOT_MET (403), LEVEL_NOT_SET (409, 앱은 그 종목 수준을 입력받아 저장한 뒤 다시 신청), CAPACITY_FULL (409), BLOCKED_USER (403, 작성자와 차단 관계), CLUB_KICKED (403, 강퇴된 클럽의 글), CLUB_MEMBERS_ONLY (403, 멤버만 글인데 그 클럽이나 연합 클럽의 멤버가 아님)
 
 ## DELETE /v1/posts/{postId}/participations/me
 

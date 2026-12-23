@@ -2,7 +2,7 @@
 
 > Spring 메인 서버 · 공통 규칙과 공통 값은 상위 페이지 'OWN API 명세서' 참고 · 기준 문서: `PRD-v2-club.md` (팀 합의 전 초안). 아래의 'PRD v2 BR-n'은 그 문서의 규칙이다.
 
-끝난 클럽 모집글에 남기는 출석, 활약 평가, MVP 투표, 댓글을 다룬다. 댓글 AI 검사와 AI 영상 등급은 다음 단계에서 더한다.
+끝난 클럽 모집글에 남기는 출석, 활약 평가, MVP 투표, 댓글을 다룬다. 댓글 AI 검사와 타임아웃의 규칙은 11. AI 검사·타임아웃에 있다.
 
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
@@ -161,7 +161,7 @@
 - 출석한 참가자만 부를 수 있다. 아니면 NOT_ATTENDED.
 - targets에는 나와 차단 관계인 사람이 없다 (PRD v2 BR-58, BR-39).
 - attendance가 EXCUSED나 NO_SHOW인 사람에게는 댓글만 남길 수 있다 (PRD v2 BR-64).
-- ownLevel: 상대의 그 종목 OWN 등급 (Level). 기타 종목이거나 상대가 그 종목 수준을 정하지 않았으면 null이고, 수준 비교를 하지 않는다 (PRD v2 BR-31, BR-103).
+- ownLevel: 상대의 그 종목 OWN 등급 (Level). 기타 종목이거나 상대가 그 종목의 수준도 AI 영상 등급도 없으면 null이고, 수준 비교를 하지 않는다 (PRD v2 BR-31, BR-103).
 - review: 내가 남긴 평가. 없으면 null. mvpVoteUserId는 내가 투표한 사람이고 없으면 null.
 - open: 지금 평가할 수 있는지. 기한이 지나도 이 API는 볼 수 있다. 내 댓글을 지울 때 쓴다.
 
@@ -181,10 +181,25 @@
 - levelComparison: LevelComparison. 상대의 OWN 등급과 비교한 실제 실력이다. 상대의 ownLevel이 null인데 보내면 INVALID_REQUEST.
 - performance: 1~5 정수.
 - comment: 100자 이하 (PRD v2 BR-72). 앞뒤 공백을 뺀 뒤 비었으면 null로 본다.
+  - 새로 쓰거나 고친 댓글은 저장하기 전에 AI가 검사한다 (PRD v2 BR-74, BR-76). 저장된 댓글과 같으면 다시 검사하지 않는다.
+  - 걸리면 CONTENT_FLAGGED다. details에 걸린 항목이 모두 있다. 걸린 횟수에 들어가 경고나 타임아웃을 받는다.
+  - AI가 답하지 않으면 MODERATION_UNAVAILABLE이다 (PRD v2 BR-78). 횟수에 넣지 않는다.
+  - 타임아웃 중에 댓글을 새로 쓰거나 고치면 USER_TIMED_OUT이다. AI를 부르지 않는다. 이 클럽의 클럽장이 풀어 줬으면 쓸 수 있다 (PRD v2 BR-82).
+  - 세 경우 모두 활약도와 수준 비교까지 하나도 저장하지 않는다. 앱은 쓴 내용을 화면에 남겨 두고 고쳐 쓰게 한다. 댓글을 빼고 보내면 나머지는 저장된다.
 - 불참한 사람(EXCUSED, NO_SHOW)에게 levelComparison이나 performance를 보내면 REVIEW_TARGET_ABSENT.
 - 기한 안에는 몇 번이든 고칠 수 있다.
 
-에러: NOT_ATTENDED (403), REVIEW_NOT_OPEN (409), REVIEW_DEADLINE_PASSED (409), CANNOT_REVIEW_SELF (400), REVIEW_TARGET_NOT_FOUND (404), REVIEW_TARGET_ABSENT (409), BLOCKED_USER (403), INVALID_REQUEST (400), NO_GAME_RECORD (409)
+댓글이 걸렸을 때 응답 400
+
+```json
+{
+  "code": "CONTENT_FLAGGED",
+  "message": "쓸 수 없는 표현이 있어요. 고쳐서 다시 시도해 주세요.",
+  "details": [ { "field": "comment", "reason": "INSULT" } ]
+}
+```
+
+에러: NOT_ATTENDED (403), REVIEW_NOT_OPEN (409), REVIEW_DEADLINE_PASSED (409), CANNOT_REVIEW_SELF (400), REVIEW_TARGET_NOT_FOUND (404), REVIEW_TARGET_ABSENT (409), BLOCKED_USER (403), CONTENT_FLAGGED (400), USER_TIMED_OUT (403), MODERATION_UNAVAILABLE (503), INVALID_REQUEST (400), NO_GAME_RECORD (409)
 
 ## DELETE /v1/posts/{postId}/reviews/{userId}/comment
 

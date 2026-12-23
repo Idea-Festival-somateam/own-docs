@@ -52,7 +52,11 @@
       "ratedGameCount": 4,
       "performanceAverage": 4.3,
       "levelComparison": { "higher": 9, "same": 5, "lower": 1 },
-      "mvpCount": 2
+      "mvpCount": 2,
+      "videoGrade": {
+        "level": "BEGINNER",
+        "motions": [ { "motion": "BADMINTON_SMASH", "name": "스매시", "level": "INTERMEDIATE" } ]
+      }
     }
   ],
   "followerCount": 8,
@@ -63,6 +67,7 @@
 
 - 본인에게는 이메일, 생년월일, 성별을 공개 설정과 상관없이 보여준다.
 - attendance와 sportRecords는 상위 페이지의 '경기 기록'이다. 다른 사람에게 보이는 값과 같다.
+- 내 AI 영상 등급의 점수, 잘하는 점, 고칠 점은 GET /v1/me/video-grades에 있다 (13. AI 영상 등급).
 
 ## PATCH /v1/me/profile
 
@@ -163,7 +168,8 @@
       "ratedGameCount": 2,
       "performanceAverage": null,
       "levelComparison": null,
-      "mvpCount": 1
+      "mvpCount": 1,
+      "videoGrade": null
     }
   ],
   "followerCount": 8,

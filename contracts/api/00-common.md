@@ -6,7 +6,7 @@
 
 | 서버 | 기본 주소 | 담당 |
 | --- | --- | --- |
-| Spring 메인 서버 | https://{api-host} | 회원, 프로필, 모집글, 참가, 추천, AI, 마이페이지, 알림, 클럽 |
+| Spring 메인 서버 | https://{api-host} | 회원, 프로필, 모집글, 참가, 추천, AI, 마이페이지, 알림, 클럽, 경기 기록, AI 검사와 타임아웃, 홍보, AI 영상 등급 |
 | Nest 채팅 서버 | https://{chat-host} | 채팅 REST, Socket.IO |
 
 실제 주소는 학교 서버에 배포한 뒤 정한다.
@@ -31,7 +31,7 @@
 
 ### 페이지네이션
 
-정렬된 목록 (모집글, 추천, 내 모집글, 내 참가 모임, 클럽과 클럽 멤버·가입 신청·강퇴 목록): page (0부터), size (기본 20, 최대 50)
+정렬된 목록 (모집글, 추천, 내 모집글, 내 참가 모임, 클럽과 클럽 멤버·가입 신청·강퇴 목록, 연합 클럽과 연합 요청, 타임아웃 해제 요청): page (0부터), size (기본 20, 최대 50)
 
 ```json
 { "content": [], "page": 0, "size": 20, "totalElements": 134, "totalPages": 7, "hasNext": true }
@@ -74,16 +74,24 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 | TimeSlot | MORNING (6~12시), AFTERNOON (12~18시), EVENING (18~22시), NIGHT (22~6시) |
 | PostStatus | OPEN (모집 중), CLOSED (모집 완료), CANCELLED (모집 취소), ENDED (종료) |
 | ClosedReason | CAPACITY (정원), DEADLINE (마감 시간). CLOSED일 때만 값이 있음 |
-| JoinScope | MEMBERS_ONLY (그 클럽 멤버만), ANYONE (누구나). 클럽 모집글에 참가할 수 있는 사람. 개인 모집글은 null (PRD v2 BR-30) |
+| JoinScope | MEMBERS_ONLY (그 클럽 멤버와 연합 클럽 멤버만), ANYONE (누구나). 클럽 모집글에 참가할 수 있는 사람. 개인 모집글은 null (PRD v2 BR-30) |
 | ParticipationStatus | CONFIRMED (확정), CANCELLED (취소) |
 | MessageRequestStatus | PENDING (대기), ACCEPTED (수락), REJECTED (거절), EXPIRED (만료) |
-| RoomType | GROUP (모임 채팅), CLUB (클럽 채팅), DIRECT (1:1) |
+| RoomType | GROUP (모임 채팅), CLUB (클럽 채팅), ALLIANCE (연합 채팅), DIRECT (1:1) |
 | ClubRole | LEADER (클럽장), STAFF (운영진), MEMBER (멤버) (PRD v2 BR-40) |
 | ClubJoinType | INSTANT (바로 가입), APPROVAL (승인 후 가입) (PRD v2 BR-36) |
 | AttendanceStatus | PRESENT (출석), LATE (지각), EXCUSED (연락 후 불참), NO_SHOW (노쇼) (PRD v2 BR-57) |
 | LevelComparison | HIGHER (높음), SAME (맞음), LOWER (낮음). 상대의 OWN 등급과 비교한 실제 실력 (PRD v2 BR-58) |
 | LevelBasis | SELF (본인이 정한 수준), OWN_LEVEL (OWN 등급). 모집글 수준 조건의 기준 (PRD v2 BR-106) |
 | ClubJoinRequestStatus | PENDING (대기), APPROVED (승인), REJECTED (거절), EXPIRED (만료), CANCELLED (신청한 사람이 취소) |
+| AllianceRequestStatus | PENDING (대기), ACCEPTED (수락), REJECTED (거절), EXPIRED (만료) (PRD v2 BR-50) |
+| ModerationCategory | INSULT (욕설·모욕), HATE (비하), SEXUAL (성적인 내용), PERSONAL_INFO (개인정보·사적 접근) (PRD v2 BR-75) |
+| FlaggedSource | COMMENT (참가자 댓글), GROUP_CHAT (단체 채팅: 모임, 클럽, 연합) |
+| ReleaseRequestStatus | PENDING (대기), RELEASED (풀기), KEPT (그대로), EXPIRED (처리되기 전에 타임아웃이 끝나거나 클럽을 떠남) (PRD v2 BR-83) |
+| PromotionAudience | SIMILAR_CLUBS (비슷한 클럽), MATCHING_USERS (조건이 맞는 개인), CLUB_MEMBERS (참가하지 않은 내 클럽 멤버), FOLLOWERS (내 팔로워) (PRD v2 BR-88) |
+| VideoMotion | 영상으로 찍는 동작. 목록은 GET /v1/ai/video-motions (PRD v2 BR-95) |
+| VideoAnalysisStatus | ANALYZING (분석 중), DONE (끝남), FAILED (분석하지 못함) |
+| Confidence | LOW (낮음), MEDIUM (보통), HIGH (높음). AI 영상 분석의 확신도 (PRD v2 BR-98) |
 
 ### Region
 
@@ -133,7 +141,7 @@ size가 1보다 작거나 50보다 크면 400 INVALID_REQUEST다. 서버가 만�
 
 ### PostDetail (상세)
 
-PostSummary 필드 전부 + description, imageUrls, participants, myParticipation, joinable, chatRoomId, createdAt. 자세한 예시는 3. 모집글·참가의 GET /v1/posts/{postId}.
+PostSummary 필드 전부 + description, imageUrls, participants, myParticipation, joinable, viaAlliance, chatRoomId, createdAt. 자세한 예시는 3. 모집글·참가의 GET /v1/posts/{postId}.
 
 ### ClubSummary, ClubDetail (클럽)
 
@@ -160,7 +168,11 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
       "ratedGameCount": 4,
       "performanceAverage": 4.3,
       "levelComparison": { "higher": 9, "same": 5, "lower": 1 },
-      "mvpCount": 2
+      "mvpCount": 2,
+      "videoGrade": {
+        "level": "BEGINNER",
+        "motions": [ { "motion": "BADMINTON_SMASH", "name": "스매시", "level": "INTERMEDIATE" } ]
+      }
     }
   ],
   "followerCount": 8,
@@ -173,9 +185,9 @@ PostSummary 필드 전부 + description, imageUrls, participants, myParticipatio
 - attendance와 sportRecords는 공개 설정과 상관없이 누구나 본다 (PRD v2 BR-67, BR-70, BR-107). 형식은 아래 '경기 기록'이다.
 - followerCount, followingCount는 팔로워·팔로잉 수, isFollowing은 내가 이 사람을 팔로우 중인지다 (PRD BR-27).
 
-### 경기 기록 (출석률, 활약도, OWN 등급)
+### 경기 기록 (출석률, 활약도, OWN 등급, AI 영상 등급)
 
-프로필(UserPublic, GET /v1/me)에 들어간다. 클럽 모집글의 기록만 센다.
+프로필(UserPublic, GET /v1/me)에 들어간다. videoGrade를 빼고는 클럽 모집글의 기록만 센다.
 
 attendance
 
@@ -187,13 +199,16 @@ attendance
 
 sportRecords
 
-- 관심 종목과, 평가나 MVP 기록이 있는 종목을 준다. 기타(OTHER)는 sportOther마다 따로 센다. 없으면 빈 배열이다.
-- ownLevel: OWN 등급 (Level). 기타 종목이거나 본인 수준을 정한 적이 없으면 null (PRD v2 BR-102, BR-103). 본인이 정한 수준은 sports의 level이다.
+- 관심 종목과, 평가나 MVP 기록이나 AI 영상 등급이 있는 종목을 준다. 기타(OTHER)는 sportOther마다 따로 센다. 없으면 빈 배열이다.
+- ownLevel: OWN 등급 (Level). 기타 종목이거나, 본인 수준을 정한 적도 AI 영상 등급도 없으면 null (PRD v2 BR-102, BR-103). 본인이 정한 수준은 sports의 level이다.
 - ratedGameCount: 활약도나 수준 비교를 한 번이라도 받은 경기 수. 평가 기한이 끝난 경기만 센다.
 - ratedGameCount가 3보다 작으면 performanceAverage와 levelComparison이 null이다 (PRD v2 BR-71).
 - performanceAverage: 받은 활약도 점수 전부의 평균 (PRD v2 BR-70). 소수 첫째 자리까지 반올림한다. 받은 점수가 없으면 null.
 - levelComparison: 받은 개수의 합.
 - mvpCount: MVP로 뽑힌 횟수. 공동 MVP도 센다. 처음부터 보여준다.
+- videoGrade: AI 영상 등급. 결과가 없거나 기타 종목이면 null이다 (PRD v2 BR-107).
+  - level은 종목 등급, motions는 동작별 최신 등급이다. 점수, 확신도, 잘하는 점, 고칠 점은 넣지 않는다. 본인만 13. AI 영상 등급의 API로 본다.
+  - 앱은 옆에 "AI 분석은 정확하지 않을 수 있어요. 참고만 해 주세요."를 붙인다 (PRD v2 BR-99).
 
 ## 정한 세부 값
 
@@ -216,7 +231,7 @@ sportRecords
 | 사진 위치 정보 | 촬영 위치(EXIF GPS), XMP, IPTC, EXIF 밖의 카메라 전용 정보는 서버가 지우고 저장. 회전 정보와 색 프로필은 남김 |
 | 페이지 크기 | 기본 20, 최대 50 (채팅 메시지는 기본 50) |
 | 인기 모집글 동점 처리 | 일정이 가까운 순 |
-| 필수 알림 | 참가 확정, 일정 변경, 클럽 강퇴, 클럽 역할 변경, 출석 기록 요청, 노쇼 기록은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과, 경기 평가와 MVP, OWN 등급 변경)는 끌 수 있음 |
+| 필수 알림 | 참가 확정, 일정 변경, 클럽 강퇴, 클럽 역할 변경, 출석 기록 요청, 노쇼 기록, 경고와 타임아웃은 끌 수 없음. 나머지(모집 취소, 참가 취소, 모집 마감, 메시지 요청, 채팅 배너, 클럽 가입 신청, 클럽 가입 결과, 경기 평가와 MVP, OWN 등급 변경, 타임아웃 해제 요청과 결과, 인원 부족, 자동 홍보 보냄, 추천 모임, 클럽 홍보, 클럽 연합, 영상 분석)는 끌 수 있음 |
 | 참가 확정 알림 대상 | 작성자에게만 (새 참가자가 확정되면) |
 | 참가 조건을 바꿨을 때 이미 확정된 참가자 | 그대로 유지. 바뀐 조건은 새로 신청하는 사람부터 적용 |
 | 조건 추천에서 수준 조건이 없는 글의 수준 점수 | 맞는 것으로 본다 (누구나 참가 가능한 글) |
@@ -238,6 +253,13 @@ sportRecords
 | 클럽 가입 신청 만료 | 7일. 만료, 거절, 취소 뒤에는 다시 신청 가능 |
 | 클럽장을 넘긴 사람 | 일반 멤버가 됨 |
 | 가입 방식을 바로 가입으로 바꿨을 때 대기 중인 신청 | 그대로 유지. 신청한 사람이 다시 누르면 바로 가입 |
+| 걸린 횟수 세기 | 한 번의 검사에서 여러 개가 걸려도 사람마다 1번. 마지막으로 횟수가 오르기 전에 보낸 메시지는 나중에 걸려도 세지 않음 |
+| 해제 요청 글 길이 | 1~200자 |
+| 채팅 검사 묶음 | 한 번에 메시지 20개까지 |
+| 홍보 문구 길이 | 1~200자 |
+| 홍보 받는 수 | 한 번에 개인 30명, 클럽 10개까지. 한 사람은 추천 모임 알림을 하루 3개까지 (한국 시간 자정에 다시 셈) |
+| 연합 요청 만료 | 7일. 만료되거나 거절된 뒤에는 다시 요청 가능 |
+| AI 영상 분석 사진 | 4~12장, 긴 변 1024px 이하, 한 장 1MB 이하 jpg·png. 영상은 15초 이하이고 서버로 보내지 않음 |
 
 ## 페이지
 
@@ -250,3 +272,7 @@ sportRecords
 - 7. 서버 간 통신 (Redis · 내부 API) (하위 페이지)
 - 8. 에러 코드 (하위 페이지)
 - 9. 클럽 (하위 페이지)
+- 10. 출석·활약 평가 (하위 페이지)
+- 11. AI 검사·타임아웃 (하위 페이지)
+- 12. 홍보 (하위 페이지)
+- 13. AI 영상 등급 (하위 페이지)
