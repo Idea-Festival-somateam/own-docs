@@ -103,8 +103,8 @@
 
 응답 200: GET /v1/me 와 같다.
 
-- regions는 Region(시·군·구 코드) 배열이고 최대 5개다 (PRD BR-17). 지역 3단계 API나 GET /v1/regions에서 받은 시·군·구 code를 그대로 보낸다.
-- 없는 코드를 넣거나 5개를 넘으면 INVALID_REQUEST.
+- regions는 Region(시·군·구 코드) 배열이고 최대 3개다 (PRD BR-17). 지역 3단계 API나 GET /v1/regions에서 받은 시·군·구 code를 그대로 보낸다.
+- 없는 코드를 넣거나 3개를 넘으면 INVALID_REQUEST.
 - 관심 종목마다 운동 수준을 하나씩 정한다. 같은 종목을 두 번 넣을 수 없다 (PRD BR-19).
 - sport가 OTHER면 sportOther가 필수다. sportOther는 2~20자 (PRD BR-18).
 - 선호 시간은 평일·주말과 시간대를 묶은 조합(PreferredTime 8가지) 중 여러 개를 고른다 (PRD BR-19a).
