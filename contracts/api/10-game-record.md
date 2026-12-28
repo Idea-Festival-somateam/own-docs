@@ -7,6 +7,9 @@
 | 메서드 | 경로 | 권한 | 설명 |
 | --- | --- | --- | --- |
 | GET | /v1/posts/{postId}/attendance | 경기 참가자·클럽 멤버 | 출석 보기 |
+| POST | /v1/posts/{postId}/attendance/qr | 방장(작성자) | 출석 QR 만들기 |
+| POST | /v1/posts/{postId}/attendance/check-in | 확정 참가자 | QR 찍기 |
+| POST | /v1/posts/{postId}/attendance/host-absent | 확정 참가자 | 방장이 안 왔어요 |
 | PUT | /v1/posts/{postId}/attendance | 출석 기록 담당 | 출석 기록·수정 |
 | PUT | /v1/posts/{postId}/attendance/deputy | 클럽장 | 대리인 지정·변경 |
 | DELETE | /v1/posts/{postId}/attendance/deputy | 클럽장 | 대리인 해제 |
@@ -38,6 +41,25 @@
 - 출석 기록 기한까지 저장하지 않으면 서버가 전원을 PRESENT로 처리하고, 그때 평가를 연다 (PRD v2 BR-56).
 - 출석을 다시 저장해도 평가 기한은 바뀌지 않는다.
 - 출석 기록 기한이나 평가 기한이 남은 모임이 있으면 클럽을 해체할 수 없다. CLUB_HAS_OPEN_RECORDS (PRD v2 BR-47).
+
+---
+
+## QR 출석 (2026-12-28)
+
+> 아래 규칙이 이 문서와 PRD v2의 출석 설명 중 어긋나는 부분보다 우선한다. 특히 BR-56(기록하지 않으면 전원 출석)과 '개인 모집글에는 기록이 없다'는 더 이상 적용하지 않는다.
+
+- 출석은 개인 모집글과 클럽 모집글 모두에 있고, 방장(작성자)의 QR을 찍어야 인정된다.
+- 방장은 시작 30분 전부터 종료 전까지, 모임 좌표에서 300m 안에 있을 때 QR을 만든다. 좌표 없이 쓴 글은 거리를 보지 않는다. QR을 만들면 방장은 PRESENT다.
+- 모임이 끝나면 찍지 않은 참가자는 NO_SHOW가 되고 autoRecorded가 true다. 종료 48시간 안에는 방장(클럽 모집글은 클럽장·대리인)이 PUT으로 고칠 수 있다. QR을 만들지 않은 모임은 고칠 수 없고 기록도 없다.
+- 시작 15분 뒤까지 QR이 없으면 참가자가 '방장이 안 왔어요'를 누를 수 있다 (종료 48시간까지). 방장을 뺀 참가자의 절반 이상(올림)이 누르면 방장은 NO_SHOW, 누른 사람은 PRESENT가 된다. 그 뒤에는 QR을 만들 수 없다. 누르지 않은 사람은 기록이 없다.
+- 시작 전에 시간이나 장소를 바꾸면 만들어 둔 QR과 그 출석은 지워진다.
+- 개인 모집글의 출석 보기는 참가자만 한다 (FORBIDDEN). 평가·대리인은 클럽 모집글에만 있다.
+- 모집글 쓰기와 일정 변경 요청에 latitude, longitude(선택)가 더해졌다.
+
+QR 만들기 요청 `{ "latitude": 35.17, "longitude": 126.91 }`, 응답 `{ "token": "…", "expiresAt": "…+09:00" }`.
+QR 그림에 담는 글자는 `own-attendance:{postId}:{token}`이다. 찍기 요청은 `{ "token": "…" }`, 신고는 본문이 없다. 둘의 응답은 출석 보기와 같다.
+
+출석 보기 응답에는 `qr`이 더해졌다: opened, hostAbsent, canOpen, canCheckIn, canReportHostAbsent, reported, reportCount, reportsNeeded, myStatus, opensAt, reportableAt, hasLocation.
 
 ---
 
